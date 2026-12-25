@@ -34,7 +34,7 @@
 
   // Algengar beygingarendingar, eftir að fold() hefur verið beitt (ið → id).
   var ENDINGAR = [
-    "unnar", "urnar", "arnir", "irnir", "unum", "anna", "inum", "inni", "inna", "unni",
+    "arinnar", "innar", "unnar", "urnar", "arnir", "irnir", "unum", "anna", "inum", "inni", "inna", "unni",
     "inar", "ana", "ina", "una", "inn", "ins", "sins", "nir", "nar", "num", "nna",
     "ur", "ar", "ir", "um", "an", "in", "na", "nn", "id", "s", "a", "i", "u", "r"
   ].sort(function (a, b) { return b.length - a.length; });

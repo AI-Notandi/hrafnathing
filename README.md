@@ -43,6 +43,10 @@ Allar spurningar eru í `data/spurningar.js`. Hver spurning lítur svona út:
 - `timi` (valfrjálst) breytir tímanum úr 40 sekúndum, t.d. `"timi":60`.
 - Gættu að kommunum: komma á milli spurninga, en engin á eftir síðasta stakinu í lista.
 
+Áður en breytingar fara á vefinn má yfirfara bankann með
+`python tools/yfirfara.py --bin SHsnid.csv`. Forritið finnur tvítekin svör og spurningar, villur
+í sniði og orð sem eru ekki í BÍN (oftast sérnöfn, en stundum stafsetningarvillur).
+
 Eftir breytingu hleðurðu `data/spurningar.js` aftur upp á GitHub (opnaðu skrána þar og veldu
 ✏️ eða *Add file → Upload files*). Leikur dagsins velur spurningar úr öllum bankanum í
 stokkaðri röð og endurtekur enga fyrr en allur bankinn hefur verið spilaður. Því fleiri spurningar, því betra.
