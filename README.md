@@ -54,6 +54,23 @@ stokkaðri röð og endurtekur enga fyrr en allur bankinn hefur verið spilaður
 Þegar einhver í fjölskyldunni stendur við svar (❓) birtist það í deilitextanum. Ef fjölskyldan
 samþykkir svarið er því bætt inn í `data/spurningar.js`, og þannig batnar listinn með tímanum.
 
+## Notendur, stigatafla og dómur um svör (Supabase)
+
+Ef `js/stillingar.js` er tengt við [Supabase](https://supabase.com) (ókeypis) bætist við:
+
+- **Notendur:** nafn + 4 stafa PIN + sameiginlegur fjölskyldukóði. Fyrsti notandinn sem nýskráir sig ákveður kóðann.
+- **Stigatafla:** dagsins, vikunnar (frá mánudegi), mánaðarins og frá upphafi.
+- **Svör til dóms:** svar sem leikmaður stendur við (❓) fer í dóm. Það er samþykkt þegar meirihluti allra
+  skráðra segir já (sá sem svaraði telst með, en minnst einn annar þarf að samþykkja). Hver sem samþykkir
+  velur hversu sjaldgæft svarið er og meðaltalið ræður stigunum. Samþykkt svör bætast sjálfkrafa á svaralistann.
+  Ef svarinu er hafnað fást 0 stig fyrir það.
+
+Uppsetning: búa til verkefni á supabase.com, keyra `supabase/uppsetning.sql` í SQL Editor og setja
+*Project URL* og *Publishable key* í `js/stillingar.js`. Án þessara gilda virkar leikurinn eins og áður.
+
+Umsjón (gleymt PIN, eyða notanda, breyta fjölskyldukóða): sjá neðst í `supabase/uppsetning.sql`.
+Ókeypis Supabase-verkefni fara í dvala eftir viku án notkunar; þá þarf að vekja það á supabase.com.
+
 ## Hvernig svör eru metin
 
 `js/samsvorun.js` ber svar leikmanns saman við listann í þrepum:

@@ -1,23 +1,26 @@
-// Hrafnaþing: leikjaflæði, tímataka, vistun og deiling.
+// Hrafnaþing: leikjaflæði, tímataka, vistun, deiling, notendur,
+// stigatafla og dómur fjölskyldunnar um umdeild svör.
 (function () {
   "use strict";
 
   var FJOLDI = 7;                       // spurningar í leik
   var STIG = [0, 20, 40, 60, 80, 100];  // stig eftir flokki
-  var UMDEILT_STIG = 10;                // svar sem leikmaður stendur við
+  var UMDEILT_STIG = 10;                // svar sem leikmaður stendur við, þar til dæmt er
   var SJALFGEFINN_TIMI = 40;
   var GEYMSLA = "hrafnathing-v1";
   var MERKI = ["⬜", "🟨", "🟧", "🟥", "🟪", "🌟"];
   var FLOKKSHEITI = ["", "Algengt svar", "Nokkuð algengt", "Í meðallagi", "Sjaldgæft svar", "Mjög sjaldgæft!"];
+  var SKJAIR = ["forsida", "leikur", "lok", "innskraning", "stigatafla", "domstoll"];
 
   var BANKI = window.SPURNINGAR || [];
   var BEYGINGAR = window.BEYGINGAR || {};
   var S = window.Samsvorun;
+  var G = window.Gagnagrunnur;
 
   // ---------- hjálparföll ----------
   function $(id) { return document.getElementById(id); }
   function syna(id) {
-    ["forsida", "leikur", "lok"].forEach(function (s) { $(s).hidden = s !== id; });
+    SKJAIR.forEach(function (s) { $(s).hidden = s !== id; });
     window.scrollTo(0, 0);
   }
   function el(tag, cls, texti) {
@@ -26,6 +29,7 @@
     if (texti !== undefined) e.textContent = texti;
     return e;
   }
+  function innskrad() { return G.virkt && !!G.notandi(); }
 
   function dagsetning(d) {
     d = d || new Date();
@@ -71,10 +75,20 @@
     return valdar;
   }
 
-  // ---------- vistun ----------
+  function merkiFyrir(r) {
+    if (!r.umdeilt) return MERKI[r.flokkur || 0];
+    if (r.domur === "samthykkt") return MERKI[r.flokkur || 0];
+    if (r.domur === "hafnad") return MERKI[0];
+    return "❓";
+  }
+
+  // ---------- vistun í vafranum ----------
   function lesa() {
-    try { return JSON.parse(localStorage.getItem(GEYMSLA)) || { saga: {} }; }
-    catch (e) { return { saga: {} }; }
+    try {
+      var g = JSON.parse(localStorage.getItem(GEYMSLA)) || {};
+      g.saga = g.saga || {}; g.osent = g.osent || {};
+      return g;
+    } catch (e) { return { saga: {}, osent: {} }; }
   }
   function vista(gogn) {
     try { localStorage.setItem(GEYMSLA, JSON.stringify(gogn)); } catch (e) { /* t.d. huliðsgluggi */ }
@@ -85,6 +99,60 @@
     while ((saga[dagsetning(d)] || {}).lokid) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+  function vistaStadbundid(dags, nidurstodur, lokid) {
+    var gogn = lesa();
+    gogn.saga[dags] = { nidurstodur: nidurstodur, lokid: lokid };
+    vista(gogn);
+  }
+
+  // ---------- samskipti við gagnagrunn ----------
+  // Sendir leik á gagnagrunninn; ef það mistekst er reynt aftur næst.
+  function sendaLeik(dags, nidurstodur, lokid) {
+    if (!innskrad()) return Promise.resolve(null);
+    return G.vistaLeik(dags, nidurstodur, lokid).then(function (r) {
+      var gogn = lesa();
+      delete gogn.osent[dags];
+      if (r && r.nidurstodur && r.nidurstodur.length >= nidurstodur.length) {
+        gogn.saga[dags] = { nidurstodur: r.nidurstodur, lokid: r.lokid };
+      }
+      vista(gogn);
+      return r;
+    }, function () {
+      var gogn = lesa(); gogn.osent[dags] = true; vista(gogn);
+      return null;
+    });
+  }
+  function sendaOsent() {
+    if (!innskrad()) return;
+    var gogn = lesa();
+    Object.keys(gogn.osent).forEach(function (dags) {
+      var v = gogn.saga[dags];
+      if (v) sendaLeik(dags, v.nidurstodur, v.lokid);
+    });
+    // Leikur dagsins spilaður áður en notandi skráði sig inn
+    var dags = dagsetning(), v = gogn.saga[dags];
+    if (v && v.nidurstodur.length) sendaLeik(dags, v.nidurstodur, v.lokid);
+  }
+
+  // Svör sem fjölskyldan hefur samþykkt bætast við svaralistana.
+  var samthykktHladid = Promise.resolve();
+  function hladaSamthykktum() {
+    if (!G.virkt) return;
+    samthykktHladid = G.samthykktSvor().then(function (listi) {
+      (listi || []).forEach(function (s) {
+        var q = BANKI.filter(function (x) { return x.id === s.spurning; })[0];
+        if (!q) return;
+        var lykill = S.fold(s.svar);
+        var til = q.svor.some(function (a) {
+          return [a[0]].concat(a.slice(2)).some(function (n) { return S.fold(n) === lykill; });
+        });
+        if (!til) q.svor.push([s.svar, s.flokkur || 3]);
+      });
+    }, function () { /* leikurinn virkar án þeirra */ });
+  }
+  function bidaEftir(loford, ms) {
+    return Promise.race([loford, new Promise(function (r) { setTimeout(r, ms); })]);
+  }
 
   // ---------- staða leiks ----------
   var leikur = null;   // { hamur, dags, spurningar, nidurstodur }
@@ -92,25 +160,45 @@
 
   function byrjaLeik(hamur) {
     var dags = dagsetning();
-    if (hamur === "dagur") {
-      var vistad = lesa().saga[dags];
-      leikur = { hamur: hamur, dags: dags, spurningar: spurningarDagsins(dags),
-                 nidurstodur: vistad ? vistad.nidurstodur : [] };
-      if (vistad && vistad.lokid) return synaLok();
-    } else {
-      leikur = { hamur: hamur, dags: dags, nidurstodur: [],
-                 spurningar: stokka(BANKI, Math.random).slice(0, FJOLDI) };
+    var hnappar = [$("spila-dag"), $("spila-aefing")];
+    hnappar.forEach(function (h) { h.disabled = true; });
+    var bid = [bidaEftir(samthykktHladid, 3000)];
+    if (hamur === "dagur" && innskrad()) {
+      bid.push(bidaEftir(G.saekjaLeik(dags).then(function (r) {
+        var stad = lesa().saga[dags];
+        if (r && r.nidurstodur && (!stad || r.lokid || r.nidurstodur.length >= stad.nidurstodur.length)) {
+          vistaStadbundid(dags, r.nidurstodur, r.lokid);
+        }
+      }, function () {}), 4000));
     }
-    syna("leikur");
-    naestaSpurning();
+    Promise.all(bid).then(function () {
+      hnappar.forEach(function (h) { h.disabled = false; });
+      if (hamur === "dagur") {
+        var vistad = lesa().saga[dags];
+        leikur = { hamur: hamur, dags: dags, spurningar: spurningarDagsins(dags),
+                   nidurstodur: vistad ? vistad.nidurstodur : [] };
+        if (vistad && vistad.lokid) return synaLok();
+      } else {
+        leikur = { hamur: hamur, dags: dags, nidurstodur: [],
+                   spurningar: stokka(BANKI, Math.random).slice(0, FJOLDI) };
+      }
+      syna("leikur");
+      naestaSpurning();
+    });
   }
 
   function vistaLeik() {
     if (leikur.hamur !== "dagur") return;
-    var gogn = lesa();
-    gogn.saga[leikur.dags] = { nidurstodur: leikur.nidurstodur,
-                               lokid: leikur.nidurstodur.length >= leikur.spurningar.length };
-    vista(gogn);
+    var lokid = leikur.nidurstodur.length >= leikur.spurningar.length;
+    vistaStadbundid(leikur.dags, leikur.nidurstodur, lokid);
+    var dags = leikur.dags, n = leikur.nidurstodur.length;
+    sendaLeik(dags, leikur.nidurstodur, lokid).then(function (r) {
+      // Uppfæra með dómum frá gagnagrunni ef leikurinn er enn sá sami
+      if (r && r.nidurstodur && leikur && leikur.dags === dags && r.nidurstodur.length === n) {
+        leikur.nidurstodur = r.nidurstodur;
+        if (!$("lok").hidden) synaLok();
+      }
+    });
   }
 
   function naestaSpurning() {
@@ -142,9 +230,8 @@
     bar.innerHTML = "";
     leikur.spurningar.forEach(function (q, i) {
       var r = leikur.nidurstodur[i];
-      var p = el("span", "punktur" + (i === leikur.nidurstodur.length ? " nuna" : ""),
-                 r ? (r.umdeilt ? "❓" : MERKI[r.flokkur || 0]) : "");
-      bar.appendChild(p);
+      bar.appendChild(el("span", "punktur" + (i === leikur.nidurstodur.length ? " nuna" : ""),
+                         r ? merkiFyrir(r) : ""));
     });
   }
 
@@ -171,7 +258,7 @@
     $("skilabod").textContent = "„" + gildi + "“ er ekki á listanum. Reyndu aftur!";
     $("rangt").textContent = umferd.rangt.length > 1 ? "Reynt: " + umferd.rangt.join(", ") : "";
     $("standa").hidden = false;
-    $("standa").textContent = "Ég stend við „" + gildi + "“ (" + UMDEILT_STIG + " stig, merkt ❓)";
+    $("standa").textContent = "Ég stend við „" + gildi + "“ (" + UMDEILT_STIG + " stig, fer í dóm ❓)";
     $("standa").dataset.svar = gildi;
     var kort = $("spurningakort");
     kort.classList.remove("hrista"); void kort.offsetWidth; kort.classList.add("hrista");
@@ -190,8 +277,10 @@
     umferd.lokid = true;
     clearInterval(umferd.teljari);
     var q = umferd.spurning;
-    leikur.nidurstodur.push({ id: q.id, texti: q.texti, svar: res.svar, birting: res.birting || "",
-                              flokkur: res.flokkur, stig: res.stig, umdeilt: !!res.umdeilt });
+    var faersla = { id: q.id, texti: q.texti, svar: res.svar, birting: res.birting || "",
+                    flokkur: res.flokkur, stig: res.stig, umdeilt: !!res.umdeilt };
+    if (res.umdeilt) faersla.lykill = S.fold(res.svar);
+    leikur.nidurstodur.push(faersla);
     vistaLeik();
     framvinda();
 
@@ -207,15 +296,16 @@
     var fyrirsogn, skyring = "";
     if (res.umdeilt) {
       fyrirsogn = "Umdeilt svar ❓";
-      skyring = "„" + res.svar + "“ fer í dóm fjölskyldunnar þegar þú deilir niðurstöðunum.";
+      skyring = leikur.hamur === "dagur" && innskrad()
+        ? "„" + res.svar + "“ fer í dóm fjölskyldunnar. Ef meirihlutinn samþykkir færðu full stig."
+        : "„" + res.svar + "“ fer í dóm fjölskyldunnar þegar þú deilir niðurstöðunum.";
     } else if (res.astaeda === "timi") {
       fyrirsogn = "Tíminn er búinn";
     } else if (res.astaeda === "sleppt") {
       fyrirsogn = "Sleppt";
     } else {
       fyrirsogn = MERKI[res.flokkur] + " " + FLOKKSHEITI[res.flokkur];
-      if (res.threp > 1) skyring = "„" + res.svar + "“ var samþykkt sem " + res.birting + ".";
-      else skyring = res.birting;
+      skyring = res.threp > 1 ? "„" + res.svar + "“ var samþykkt sem " + res.birting + "." : res.birting;
     }
     $("nid-fyrirsogn").textContent = fyrirsogn;
     $("nid-skyring").textContent = skyring;
@@ -234,18 +324,16 @@
   }
 
   // ---------- lokaskjár ----------
-  function samtals(n) { return n.reduce(function (a, r) { return a + r.stig; }, 0); }
+  function samtals(n) { return n.reduce(function (a, r) { return a + (r.stig || 0); }, 0); }
 
   function deilitexti() {
     var n = leikur.nidurstodur;
     var titill = leikur.hamur === "dagur" ? "Hrafnaþing " + fallegDags(leikur.dags) : "Hrafnaþing (æfing)";
-    var t = titill + ": " + samtals(n) + "/" + (n.length * 100) + " stig\n" +
-            n.map(function (r) { return r.umdeilt ? "❓" : MERKI[r.flokkur]; }).join("");
-    var umdeild = n.filter(function (r) { return r.umdeilt; });
+    var t = titill + ": " + samtals(n) + "/" + (n.length * 100) + " stig\n" + n.map(merkiFyrir).join("");
+    var umdeild = n.filter(function (r) { return r.umdeilt && r.domur !== "samthykkt" && r.domur !== "hafnad"; });
     if (umdeild.length) {
-      t += "\nUmdeilt, á þetta að gilda?\n" + umdeild.map(function (r) {
-        return "❓ " + r.texti + ": „" + r.svar + "“";
-      }).join("\n");
+      t += "\n" + (innskrad() ? "Bíður dóms í Hrafnaþingi:\n" : "Umdeilt, á þetta að gilda?\n") +
+           umdeild.map(function (r) { return "❓ " + r.texti + ": „" + r.svar + "“"; }).join("\n");
     }
     return t;
   }
@@ -256,7 +344,7 @@
     $("lok-titill").textContent = leikur.hamur === "dagur" ? "Leikur dagsins " + fallegDags(leikur.dags) : "Æfingaleik lokið";
     $("lok-stig").textContent = alls;
     $("lok-af").textContent = "af " + (n.length * 100) + " mögulegum";
-    $("lok-merki").textContent = n.map(function (r) { return r.umdeilt ? "❓" : MERKI[r.flokkur]; }).join("");
+    $("lok-merki").textContent = n.map(merkiFyrir).join("");
     $("lok-rod").textContent = leikur.hamur === "dagur" ? rodTexti(rod()) : "";
 
     var listi = $("lok-listi");
@@ -264,13 +352,22 @@
     n.forEach(function (r) {
       var li = el("li");
       li.appendChild(el("span", "lok-q", r.texti));
-      var svar = r.umdeilt ? "❓ " + r.svar : (r.birting || (r.svar ? r.svar : "—"));
+      var svar;
+      if (r.umdeilt) {
+        var stada = r.domur === "samthykkt" ? "✅ samþykkt" : r.domur === "hafnad" ? "❌ hafnað" : "❓ bíður dóms";
+        svar = r.svar + " · " + stada;
+      } else {
+        svar = r.birting || r.svar || "—";
+      }
       li.appendChild(el("span", "lok-a", svar));
       li.appendChild(el("span", "lok-s", String(r.stig)));
       listi.appendChild(li);
     });
     $("deila-texti").textContent = deilitexti();
     $("afritad").textContent = "";
+    var dagur = leikur.hamur === "dagur";
+    $("lok-tafla").hidden = !(dagur && innskrad());
+    $("lok-skra").hidden = !(dagur && G.virkt && !innskrad());
   }
 
   function rodTexti(n) {
@@ -306,7 +403,192 @@
     else if (vistad && vistad.nidurstodur.length) hnappur.textContent = "Halda áfram með leik dagsins";
     else hnappur.textContent = "Spila leik dagsins";
     $("forsida-rod").textContent = rodTexti(rod());
+
+    var n = G.virkt ? G.notandi() : null;
+    $("notandi").hidden = !G.virkt;
+    $("notandi-inni").hidden = !n;
+    $("notandi-uti").hidden = !!n;
+    $("fjolskylda").hidden = !n;
+    if (n) {
+      $("notandi-nafn").textContent = n.nafn;
+      $("domstoll-fjoldi").textContent = "";
+      G.umdeild().then(function (r) {
+        var bida = r.svor.filter(function (s) { return !s.mitt_svar && !s.minn; }).length;
+        $("domstoll-fjoldi").textContent = bida ? " (" + bida + ")" : "";
+      }, function () {});
+    }
     syna("forsida");
+  }
+
+  // ---------- innskráning ----------
+  var nyskraning = false;
+  function synaInnskraningu(ny) {
+    nyskraning = !!ny;
+    $("innskra-titill").textContent = nyskraning ? "Nýskráning" : "Innskráning";
+    $("innskra-skipta").textContent = nyskraning ? "Áttu þegar aðgang? Skráðu þig inn" : "Nýr í fjölskyldunni? Nýskráðu þig";
+    $("innskra-hnappur").textContent = nyskraning ? "Nýskrá" : "Skrá inn";
+    $("innskra-nyskra-texti").hidden = !nyskraning;
+    $("innskra-villa").textContent = "";
+    var n = G.notandi();
+    if (n && !$("innskra-kodi").value) $("innskra-kodi").value = n.kodi;
+    syna("innskraning");
+    $("innskra-nafn").focus();
+  }
+  function innskraSenda(e) {
+    e.preventDefault();
+    var nafn = $("innskra-nafn").value.trim(), pin = $("innskra-pin").value.trim(),
+        kodi = $("innskra-kodi").value.trim();
+    $("innskra-villa").textContent = "";
+    if (!nafn) return ($("innskra-villa").textContent = "Skrifaðu nafnið þitt.");
+    if (!/^[0-9]{4}$/.test(pin)) return ($("innskra-villa").textContent = "PIN á að vera 4 tölustafir.");
+    if (kodi.length < 4) return ($("innskra-villa").textContent = "Fjölskyldukóðinn er minnst 4 stafir.");
+    var h = $("innskra-hnappur"); h.disabled = true;
+    (nyskraning ? G.nyskra(kodi, nafn, pin) : G.innskra(kodi, nafn, pin)).then(function () {
+      h.disabled = false;
+      $("innskra-pin").value = "";
+      sendaOsent();
+      uppfaeraForsidu();
+    }, function (villa) {
+      h.disabled = false;
+      $("innskra-villa").textContent = villa.message;
+    });
+  }
+  function utskra() {
+    if (!confirm("Viltu skrá þig út? Leikir sem þegar eru vistaðir haldast.")) return;
+    G.utskra();
+    uppfaeraForsidu();
+  }
+  function breytaPin() {
+    var nytt = prompt("Nýtt PIN (4 tölustafir):");
+    if (nytt === null) return;
+    nytt = nytt.trim();
+    if (!/^[0-9]{4}$/.test(nytt)) return alert("PIN á að vera 4 tölustafir.");
+    G.breytaPin(nytt).then(function () { alert("PIN hefur verið breytt."); },
+                           function (v) { alert(v.message); });
+  }
+
+  // ---------- stigatafla ----------
+  var toflugogn = null, toflutegund = "dagur";
+  function synaStigatoflu() {
+    syna("stigatafla");
+    $("tafla-efni").innerHTML = "";
+    $("tafla-skilabod").textContent = "Sæki stigatöflu…";
+    G.stigatafla(dagsetning()).then(function (r) {
+      toflugogn = r;
+      $("tafla-skilabod").textContent = "";
+      teiknaToflu();
+    }, function (v) { $("tafla-skilabod").textContent = v.message; });
+  }
+  function lengstaRod(dagar) {
+    var best = 0, nu = 0, fyrri = null;
+    dagar.forEach(function (d) {
+      var n = dagnumer(d);
+      nu = fyrri !== null && n === fyrri + 1 ? nu + 1 : 1;
+      if (nu > best) best = nu;
+      fyrri = n;
+    });
+    return best;
+  }
+  function teiknaToflu() {
+    Array.prototype.forEach.call(document.querySelectorAll(".flipi"), function (f) {
+      f.classList.toggle("valinn", f.dataset.tegund === toflutegund);
+      f.setAttribute("aria-selected", f.dataset.tegund === toflutegund);
+    });
+    var efni = $("tafla-efni");
+    efni.innerHTML = "";
+    if (!toflugogn) return;
+    var rodir = toflugogn[toflutegund] || [];
+    var skyring = {
+      dagur: "Leikur dagsins " + fallegDags(dagsetning()),
+      vika: "Frá mánudeginum " + fallegDags(toflugogn.vika_fra),
+      manudur: "Það sem af er mánuðinum",
+      allt: "Öll stig frá upphafi"
+    }[toflutegund];
+    efni.appendChild(el("p", "tafla-skyring", skyring));
+    if (!rodir.length) {
+      efni.appendChild(el("p", "tafla-tom", toflutegund === "dagur"
+        ? "Enginn hefur klárað leik dagsins enn. Vertu fyrst(ur)!" : "Engir leikir enn."));
+      return;
+    }
+    var tafla = el("table", "tafla");
+    var haus = el("tr");
+    var dalkar = toflutegund === "allt" ? ["", "Nafn", "Stig", "Leikir", "Meðaltal", "Lengsta röð"]
+               : toflutegund === "dagur" ? ["", "Nafn", "Stig"] : ["", "Nafn", "Stig", "Leikir"];
+    dalkar.forEach(function (d) { haus.appendChild(el("th", null, d)); });
+    tafla.appendChild(el("thead")).appendChild(haus);
+    var tbody = el("tbody"), eg = (G.notandi() || {}).nafn, saeti = 0, fyrriStig = null;
+    rodir.forEach(function (r, i) {
+      if (r.stig !== fyrriStig) saeti = i + 1;
+      fyrriStig = r.stig;
+      var tr = el("tr", r.nafn === eg ? "eg" : "");
+      tr.appendChild(el("td", "saeti", saeti <= 3 ? ["🥇", "🥈", "🥉"][saeti - 1] : saeti + "."));
+      tr.appendChild(el("td", "nafn", r.nafn));
+      tr.appendChild(el("td", "tala", String(r.stig)));
+      if (toflutegund !== "dagur") tr.appendChild(el("td", "tala", String(r.leikir)));
+      if (toflutegund === "allt") {
+        tr.appendChild(el("td", "tala", String(Math.round(r.stig / r.leikir))));
+        tr.appendChild(el("td", "tala", String(lengstaRod(r.dagar || []))));
+      }
+      tbody.appendChild(tr);
+    });
+    tafla.appendChild(tbody);
+    efni.appendChild(tafla);
+  }
+
+  // ---------- dómstóll ----------
+  function synaDomstol() {
+    syna("domstoll");
+    $("domstoll-skilabod").textContent = "Sæki svör…";
+    $("domstoll-listi").innerHTML = "";
+    G.umdeild().then(teiknaDomstol, function (v) { $("domstoll-skilabod").textContent = v.message; });
+  }
+  function teiknaDomstol(r) {
+    var listi = $("domstoll-listi");
+    listi.innerHTML = "";
+    var thorf = Math.floor(r.leikmenn / 2) + 1;
+    $("domstoll-skilabod").textContent = r.svor.length
+      ? "Svar er samþykkt þegar " + thorf + " af " + r.leikmenn + " skráðum segja já. Sá sem svaraði telst með, en minnst einn annar þarf að samþykkja."
+      : "Engin svör bíða dóms. 🎉";
+    r.svor.forEach(function (s) {
+      var kort = el("div", "domur");
+      kort.appendChild(el("div", "domur-q", s.spurning));
+      kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“"));
+      kort.appendChild(el("div", "domur-fra", "Frá: " + (s.fra || []).join(", ") +
+                          " · ✅ " + s.ja + " · ❌ " + s.nei + " · þarf " + thorf));
+      if (s.mitt_svar) {
+        kort.appendChild(el("div", "domur-mitt", "Þitt svar: bíður dóms hinna."));
+      } else {
+        if (s.minn) {
+          kort.appendChild(el("div", "domur-mitt", "Þú hefur dæmt: " +
+            (s.minn.samthykkt ? "✅ rétt " + MERKI[s.minn.flokkur || 3] : "❌ rangt") + ". Þú getur breytt því."));
+        }
+        kort.appendChild(el("div", "domur-spurt", "Er þetta rétt svar? Ef já, hversu sjaldgæft?"));
+        var hnappar = el("div", "domur-hnappar");
+        [1, 2, 3, 4, 5].forEach(function (f) {
+          var b = el("button", "hnappur domur-ja", MERKI[f] + " " + STIG[f]);
+          b.title = FLOKKSHEITI[f];
+          b.addEventListener("click", function () { greida(s.id, true, f); });
+          hnappar.appendChild(b);
+        });
+        var nei = el("button", "hnappur domur-nei", "❌ Rangt");
+        nei.addEventListener("click", function () { greida(s.id, false, null); });
+        hnappar.appendChild(nei);
+        kort.appendChild(hnappar);
+      }
+      listi.appendChild(kort);
+    });
+  }
+  function greida(id, samthykkt, flokkur) {
+    $("domstoll-skilabod").textContent = "Vista…";
+    G.greida(id, samthykkt, flokkur).then(function (r) {
+      var texti = r.stada === "samthykkt" ? "Svarið var samþykkt sem " + MERKI[r.flokkur] + " " + STIG[r.flokkur] + " stig!"
+                : r.stada === "hafnad" ? "Svarinu var hafnað." : "";
+      return G.umdeild().then(function (gogn) {
+        teiknaDomstol(gogn);
+        if (texti) $("domstoll-skilabod").textContent = texti + " " + $("domstoll-skilabod").textContent;
+        if (r.stada === "samthykkt") hladaSamthykktum();
+      });
+    }, function (v) { $("domstoll-skilabod").textContent = v.message; });
   }
 
   // ---------- tengingar ----------
@@ -329,6 +611,25 @@
     });
     $("reglur-opna").addEventListener("click", function () { $("reglur").showModal(); });
     $("reglur-loka").addEventListener("click", function () { $("reglur").close(); });
+
+    $("skra-inn").addEventListener("click", function () { synaInnskraningu(false); });
+    $("lok-skra").addEventListener("click", function () { synaInnskraningu(false); });
+    $("innskra-skipta").addEventListener("click", function () { synaInnskraningu(!nyskraning); });
+    $("innskraform").addEventListener("submit", innskraSenda);
+    $("innskra-aftur").addEventListener("click", uppfaeraForsidu);
+    $("skra-ut").addEventListener("click", utskra);
+    $("breyta-pin").addEventListener("click", breytaPin);
+    $("opna-toflu").addEventListener("click", synaStigatoflu);
+    $("lok-tafla").addEventListener("click", synaStigatoflu);
+    $("tafla-aftur").addEventListener("click", uppfaeraForsidu);
+    Array.prototype.forEach.call(document.querySelectorAll(".flipi"), function (f) {
+      f.addEventListener("click", function () { toflutegund = f.dataset.tegund; teiknaToflu(); });
+    });
+    $("opna-domstol").addEventListener("click", synaDomstol);
+    $("domstoll-aftur").addEventListener("click", uppfaeraForsidu);
+
+    hladaSamthykktum();
+    sendaOsent();
     uppfaeraForsidu();
   });
 })();

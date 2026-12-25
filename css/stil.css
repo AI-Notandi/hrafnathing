@@ -163,3 +163,53 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; margin: 
   .hrista { animation: none; }
   .klukkustika { transition: none; }
 }
+
+/* ---------- notendur ---------- */
+.notandakort { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.notandakort > div { display: flex; flex-direction: column; gap: 10px; }
+.notandi-texti { margin: 0; }
+.fjolskylduhnappar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.notandi-tenglar { display: flex; justify-content: center; gap: 16px; }
+
+.innskrakort, .toflukort, .domstolskort { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.innskrakort h2, .toflukort h2, .domstolskort h2 { margin: 0; text-align: center; font-family: Georgia, serif; }
+#innskraform { display: flex; flex-direction: column; gap: 6px; }
+#innskraform label { font-weight: 600; margin-top: 6px; }
+.reitur {
+  font: inherit; font-size: 1.1rem; padding: 10px 12px;
+  border: 2px solid var(--lina); border-radius: 10px; background: #fff; color: var(--blek);
+}
+.reitur:focus { border-color: var(--blek); outline: none; }
+.innskra-ath { margin: 6px 0 0; color: var(--daufur); font-size: .9rem; }
+#innskraform .hnappur.adal { margin-top: 8px; }
+
+/* ---------- stigatafla ---------- */
+.flipar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.flipi {
+  font: inherit; font-size: .85rem; padding: 8px 2px; cursor: pointer;
+  border: 2px solid var(--lina); background: transparent; color: var(--blek); border-radius: 10px;
+}
+.flipi.valinn { background: var(--blek); border-color: var(--blek); color: var(--kort); font-weight: 600; }
+.tafla-skyring { margin: 0; text-align: center; color: var(--daufur); font-size: .9rem; }
+.tafla-skyring:empty { display: none; }
+.tafla-tom { text-align: center; margin: 16px 0; }
+.tafla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tafla th { font-size: .75rem; color: var(--daufur); font-weight: 600; text-align: right; padding: 4px; }
+.tafla th:nth-child(2) { text-align: left; }
+.tafla td { padding: 9px 4px; border-top: 1px solid var(--lina); }
+.tafla .saeti { width: 2.2em; text-align: center; }
+.tafla .nafn { font-weight: 600; }
+.tafla .tala { text-align: right; }
+.tafla tr.eg td { background: rgba(200, 85, 61, .1); }
+
+/* ---------- dómstóll ---------- */
+#domstoll-listi { display: flex; flex-direction: column; gap: 10px; }
+.domur { background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.domur-q { color: var(--daufur); font-size: .9rem; }
+.domur-svar { font-size: 1.3rem; font-weight: 700; }
+.domur-fra { font-size: .85rem; color: var(--daufur); }
+.domur-mitt { font-size: .9rem; font-style: italic; }
+.domur-spurt { margin-top: 6px; font-weight: 600; font-size: .95rem; }
+.domur-hnappar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.domur-hnappar .hnappur { font-size: .95rem; padding: 8px 4px; }
+.domur-nei { border-color: var(--aherslu); color: var(--aherslu-dokk); }

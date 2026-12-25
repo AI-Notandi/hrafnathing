@@ -25,6 +25,23 @@
         <button id="spila-aefing" class="hnappur">Æfingaleikur</button>
         <button id="reglur-opna" class="hnappur texti">Hvernig á að spila?</button>
       </div>
+      <div id="notandi" class="kort notandakort" hidden>
+        <div id="notandi-uti">
+          <p class="notandi-texti">Skráðu þig inn til að komast á stigatöflu fjölskyldunnar og dæma umdeild svör.</p>
+          <button id="skra-inn" class="hnappur">Skrá inn / nýskrá</button>
+        </div>
+        <div id="notandi-inni" hidden>
+          <p class="notandi-texti">Innskráð(ur) sem <strong id="notandi-nafn"></strong></p>
+          <div id="fjolskylda" class="fjolskylduhnappar">
+            <button id="opna-toflu" class="hnappur">🏆 Stigatafla</button>
+            <button id="opna-domstol" class="hnappur">⚖️ Svör til dóms<span id="domstoll-fjoldi"></span></button>
+          </div>
+          <div class="notandi-tenglar">
+            <button id="breyta-pin" class="hnappur texti litill">Breyta PIN</button>
+            <button id="skra-ut" class="hnappur texti litill">Skrá út</button>
+          </div>
+        </div>
+      </div>
       <p class="fot">Sömu spurningar fyrir alla í fjölskyldunni á hverjum degi.</p>
     </section>
 
@@ -79,12 +96,63 @@
         <p id="lok-rod" class="rod"></p>
         <ol id="lok-listi" class="lok-listi"></ol>
         <button id="deila" class="hnappur adal">Deila með fjölskyldunni</button>
+        <button id="lok-tafla" class="hnappur" hidden>🏆 Sjá stigatöflu</button>
+        <button id="lok-skra" class="hnappur texti" hidden>Skráðu þig inn til að komast á stigatöfluna</button>
         <p id="afritad" class="afritad" role="status"></p>
         <details class="deila-skoda">
           <summary>Sjá textann sem er deilt</summary>
           <pre id="deila-texti"></pre>
         </details>
         <button id="heim" class="hnappur">Á forsíðu</button>
+      </div>
+    </section>
+
+    <!-- Innskráning -->
+    <section id="innskraning" class="skjar" hidden>
+      <div class="kort innskrakort">
+        <h2 id="innskra-titill">Innskráning</h2>
+        <form id="innskraform" autocomplete="on">
+          <label for="innskra-nafn">Nafn</label>
+          <input id="innskra-nafn" class="reitur" type="text" autocomplete="username" maxlength="30" autocapitalize="words">
+          <label for="innskra-pin">PIN (4 tölustafir)</label>
+          <input id="innskra-pin" class="reitur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password">
+          <label for="innskra-kodi">Fjölskyldukóði</label>
+          <input id="innskra-kodi" class="reitur" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <p id="innskra-nyskra-texti" class="innskra-ath" hidden>
+            Fyrsti fjölskyldumeðlimurinn sem nýskráir sig ákveður fjölskyldukóðann.
+            Hinir fá hann hjá honum og nota hann til að nýskrá sig.
+          </p>
+          <p id="innskra-villa" class="skilabod" role="alert"></p>
+          <button id="innskra-hnappur" type="submit" class="hnappur adal">Skrá inn</button>
+        </form>
+        <button id="innskra-skipta" class="hnappur texti">Nýr í fjölskyldunni? Nýskráðu þig</button>
+        <button id="innskra-aftur" class="hnappur texti litill">← Til baka</button>
+      </div>
+    </section>
+
+    <!-- Stigatafla -->
+    <section id="stigatafla" class="skjar" hidden>
+      <div class="kort toflukort">
+        <h2>🏆 Stigatafla</h2>
+        <div class="flipar" role="tablist">
+          <button class="flipi" role="tab" data-tegund="dagur">Dagsins</button>
+          <button class="flipi" role="tab" data-tegund="vika">Vikunnar</button>
+          <button class="flipi" role="tab" data-tegund="manudur">Mánaðarins</button>
+          <button class="flipi" role="tab" data-tegund="allt">Frá upphafi</button>
+        </div>
+        <p id="tafla-skilabod" class="tafla-skyring" role="status"></p>
+        <div id="tafla-efni"></div>
+        <button id="tafla-aftur" class="hnappur">Á forsíðu</button>
+      </div>
+    </section>
+
+    <!-- Dómstóll -->
+    <section id="domstoll" class="skjar" hidden>
+      <div class="kort domstolskort">
+        <h2>⚖️ Svör til dóms</h2>
+        <p id="domstoll-skilabod" class="tafla-skyring" role="status"></p>
+        <div id="domstoll-listi"></div>
+        <button id="domstoll-aftur" class="hnappur">Á forsíðu</button>
       </div>
     </section>
   </main>
@@ -97,12 +165,15 @@
       <li>Fyrsta rétta svarið gildir. <strong>Því sjaldgæfara svar, því fleiri stig:</strong><br>
         🟨 20 · 🟧 40 · 🟥 60 · 🟪 80 · 🌟 100</li>
       <li>Leikurinn tekur við beygingum og smávægilegum innsláttarvillum, t.d. „lundar“ eða „kaupmannahofn“.</li>
-      <li>Ef leikurinn hafnar svari sem þú veist að er rétt geturðu <strong>staðið við það</strong>. Það gefur 10 stig, er merkt ❓ og fer í dóm fjölskyldunnar þegar þú deilir.</li>
+      <li>Ef leikurinn hafnar svari sem þú veist að er rétt geturðu <strong>staðið við það</strong>. Það gefur 10 stig og er merkt ❓.</li>
+      <li>Innskráðir fjölskyldumeðlimir <strong>dæma umdeild svör</strong>. Ef meirihluti allra skráðra samþykkir fær sá sem svaraði stig eftir því hversu sjaldgæft fjölskyldan telur svarið, og það bætist á listann. Ef svarinu er hafnað fást 0 stig.</li>
       <li>Í <strong>æfingaleik</strong> koma handahófskenndar spurningar og ekkert er vistað.</li>
     </ul>
     <button id="reglur-loka" class="hnappur adal">Skil þig</button>
   </dialog>
 
+  <script src="js/stillingar.js"></script>
+  <script src="js/gagnagrunnur.js"></script>
   <script src="data/spurningar.js"></script>
   <script src="data/beygingar.js"></script>
   <script src="js/samsvorun.js"></script>
