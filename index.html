@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="description" content="Hrafnaþing: daglegur íslenskur fjölskylduorðaleikur. Sjö spurningar á dag, sjaldgæfustu svörin gefa flest stig.">
+  <meta name="theme-color" content="#1d2433">
+  <title>Hrafnaþing</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪶</text></svg>">
+  <link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+  <main>
+    <!-- Forsíða -->
+    <section id="forsida" class="skjar">
+      <header class="haus">
+        <div class="merki" aria-hidden="true">🪶</div>
+        <h1>Hrafnaþing</h1>
+        <p class="undirtitill">Hrafninn safnar fágætum hlutum. Finndu sjaldgæfustu svörin.</p>
+      </header>
+      <div class="kort forsidukort">
+        <p class="dags">Leikur dagsins: <strong id="dagur-dags"></strong></p>
+        <p id="forsida-rod" class="rod"></p>
+        <button id="spila-dag" class="hnappur adal">Spila leik dagsins</button>
+        <button id="spila-aefing" class="hnappur">Æfingaleikur</button>
+        <button id="reglur-opna" class="hnappur texti">Hvernig á að spila?</button>
+      </div>
+      <p class="fot">Sömu spurningar fyrir alla í fjölskyldunni á hverjum degi.</p>
+    </section>
+
+    <!-- Leikur -->
+    <section id="leikur" class="skjar" hidden>
+      <div class="toppur">
+        <button id="aftur" class="hnappur texti litill" aria-label="Aftur á forsíðu">← Hætta</button>
+        <span id="hamur" class="hamur"></span>
+        <span id="nr" class="nr"></span>
+      </div>
+      <div id="timastika" class="framvinda" aria-hidden="true"></div>
+
+      <div id="spurningakort" class="kort spurningakort">
+        <div class="klukka-rod">
+          <div class="klukkurammi"><div id="klukkustika" class="klukkustika"></div></div>
+          <span id="klukka" class="klukka" aria-label="sekúndur eftir"></span>
+        </div>
+        <h2 id="spurning" class="spurning"></h2>
+        <p id="daemi" class="daemi"></p>
+
+        <form id="svarform" autocomplete="off">
+          <div class="svarrod">
+            <input id="svar" type="text" inputmode="text" autocomplete="off" autocorrect="off"
+                   autocapitalize="off" spellcheck="false" enterkeyhint="send"
+                   placeholder="Skrifaðu svar…" aria-label="Svar">
+            <button type="submit" class="hnappur adal">Svara</button>
+          </div>
+          <p id="skilabod" class="skilabod" role="status" aria-live="polite"></p>
+          <p id="rangt" class="rangt"></p>
+          <div class="aukahnappar">
+            <button type="button" id="standa" class="hnappur texti litill" hidden></button>
+            <button type="button" id="sleppa" class="hnappur texti litill">Sleppa spurningu</button>
+          </div>
+        </form>
+
+        <div id="nidurstada" class="nidurstada" hidden role="status" aria-live="polite">
+          <div id="nid-stig" class="nid-stig"></div>
+          <div id="nid-fyrirsogn" class="nid-fyrirsogn"></div>
+          <div id="nid-skyring" class="nid-skyring"></div>
+          <div id="nid-sjaldgaef" class="nid-sjaldgaef"></div>
+          <button id="naesta" class="hnappur adal">Næsta spurning</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lokaskjár -->
+    <section id="lok" class="skjar" hidden>
+      <div class="kort lokakort">
+        <h2 id="lok-titill"></h2>
+        <div class="lok-heild"><span id="lok-stig" class="lok-stig"></span> <span id="lok-af" class="lok-af"></span></div>
+        <div id="lok-merki" class="lok-merki"></div>
+        <p id="lok-rod" class="rod"></p>
+        <ol id="lok-listi" class="lok-listi"></ol>
+        <button id="deila" class="hnappur adal">Deila með fjölskyldunni</button>
+        <p id="afritad" class="afritad" role="status"></p>
+        <details class="deila-skoda">
+          <summary>Sjá textann sem er deilt</summary>
+          <pre id="deila-texti"></pre>
+        </details>
+        <button id="heim" class="hnappur">Á forsíðu</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="reglur" class="reglur">
+    <h2>Hvernig á að spila?</h2>
+    <ul>
+      <li>Á hverjum degi koma <strong>sjö spurningar</strong>, þær sömu fyrir alla.</li>
+      <li>Hver spurning hefur marga rétta svarmöguleika. Þú hefur <strong>40 sekúndur</strong> og mátt reyna eins oft og þú vilt.</li>
+      <li>Fyrsta rétta svarið gildir. <strong>Því sjaldgæfara svar, því fleiri stig:</strong><br>
+        🟨 20 · 🟧 40 · 🟥 60 · 🟪 80 · 🌟 100</li>
+      <li>Leikurinn tekur við beygingum og smávægilegum innsláttarvillum, t.d. „lundar“ eða „kaupmannahofn“.</li>
+      <li>Ef leikurinn hafnar svari sem þú veist að er rétt geturðu <strong>staðið við það</strong>. Það gefur 10 stig, er merkt ❓ og fer í dóm fjölskyldunnar þegar þú deilir.</li>
+      <li>Í <strong>æfingaleik</strong> koma handahófskenndar spurningar og ekkert er vistað.</li>
+    </ul>
+    <button id="reglur-loka" class="hnappur adal">Skil þig</button>
+  </dialog>
+
+  <script src="data/spurningar.js"></script>
+  <script src="data/beygingar.js"></script>
+  <script src="js/samsvorun.js"></script>
+  <script src="js/leikur.js"></script>
+</body>
+</html>
