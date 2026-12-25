@@ -281,6 +281,15 @@
                     flokkur: res.flokkur, stig: res.stig, umdeilt: !!res.umdeilt };
     if (res.umdeilt) faersla.lykill = S.fold(res.svar);
     leikur.nidurstodur.push(faersla);
+    if (res.umdeilt && leikur.hamur !== "dagur" && innskrad()) {
+      faersla.sent = "sendi";
+      G.sendaUmdeilt(leikur.dags, q.id, q.texti, res.svar, faersla.lykill).then(function (r) {
+        faersla.sent = "ja";
+        if (r && r.stada !== "opid") faersla.domur = r.stada;
+      }, function () { faersla.sent = "villa"; }).then(function () {
+        if (!$("lok").hidden) synaLok();
+      });
+    }
     vistaLeik();
     framvinda();
 
@@ -296,9 +305,11 @@
     var fyrirsogn, skyring = "";
     if (res.umdeilt) {
       fyrirsogn = "Umdeilt svar ❓";
-      skyring = leikur.hamur === "dagur" && innskrad()
+      skyring = !innskrad()
+        ? "„" + res.svar + "“ fer í dóm fjölskyldunnar þegar þú deilir niðurstöðunum."
+        : leikur.hamur === "dagur"
         ? "„" + res.svar + "“ fer í dóm fjölskyldunnar. Ef meirihlutinn samþykkir færðu full stig."
-        : "„" + res.svar + "“ fer í dóm fjölskyldunnar þegar þú deilir niðurstöðunum.";
+        : "„" + res.svar + "“ fer í dóm fjölskyldunnar. Í æfingu fást engin aukastig, en ef það er samþykkt bætist það á svaralistann.";
     } else if (res.astaeda === "timi") {
       fyrirsogn = "Tíminn er búinn";
     } else if (res.astaeda === "sleppt") {
@@ -354,7 +365,9 @@
       li.appendChild(el("span", "lok-q", r.texti));
       var svar;
       if (r.umdeilt) {
-        var stada = r.domur === "samthykkt" ? "✅ samþykkt" : r.domur === "hafnad" ? "❌ hafnað" : "❓ bíður dóms";
+        var stada = r.domur === "samthykkt" ? "✅ samþykkt" : r.domur === "hafnad" ? "❌ hafnað"
+                  : r.sent === "villa" ? "⚠️ náðist ekki að senda í dóm"
+                  : leikur.hamur !== "dagur" && !innskrad() ? "❓ umdeilt" : "❓ bíður dóms";
         svar = r.svar + " · " + stada;
       } else {
         svar = r.birting || r.svar || "—";
@@ -556,7 +569,7 @@
       : "Engin svör bíða dóms. 🎉";
     r.svor.forEach(function (s) {
       var kort = el("div", "domur");
-      kort.appendChild(el("div", "domur-q", s.spurning));
+      kort.appendChild(el("div", "domur-q", s.spurning + (s.aefing ? " · úr æfingu (engin stig)" : "")));
       kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“"));
       kort.appendChild(el("div", "domur-fra", "Frá: " + (s.fra || []).join(", ") +
                           " · ✅ " + s.ja + " · ❌ " + s.nei + " · þarf " + thorf));
@@ -572,7 +585,7 @@
         [1, 2, 3, 4, 5].forEach(function (f) {
           var b = el("button", "hnappur domur-ja", MERKI[f] + " " + STIG[f]);
           b.title = FLOKKSHEITI[f];
-          b.addEventListener("click", function () { greida(s.id, true, f); });
+          b.addEventListener("click", function () { greida(s.id, true, f, s.aefing); });
           hnappar.appendChild(b);
         });
         var nei = el("button", "hnappur domur-nei", "❌ Rangt");
@@ -583,10 +596,11 @@
       listi.appendChild(kort);
     });
   }
-  function greida(id, samthykkt, flokkur) {
+  function greida(id, samthykkt, flokkur, aefing) {
     $("domstoll-skilabod").textContent = "Vista…";
     G.greida(id, samthykkt, flokkur).then(function (r) {
-      var texti = r.stada === "samthykkt" ? "Svarið var samþykkt sem " + MERKI[r.flokkur] + " " + STIG[r.flokkur] + " stig!"
+      var texti = r.stada === "samthykkt" ? (aefing ? "Svarið var samþykkt og bætist á svaralistann sem " + MERKI[r.flokkur] + "!"
+                                                : "Svarið var samþykkt sem " + MERKI[r.flokkur] + " " + STIG[r.flokkur] + " stig!")
                 : r.stada === "hafnad" ? "Svarinu var hafnað." : "";
       return G.umdeild().then(function (gogn) {
         teiknaDomstol(gogn);

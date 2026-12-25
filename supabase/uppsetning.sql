@@ -55,6 +55,8 @@ create table if not exists hrafn.umdeild_tilvik (
   dags      date   not null,
   primary key (umdeilt, leikmadur, dags)
 );
+-- Svar úr æfingaleik: fer í dóm en gefur engin stig.
+alter table hrafn.umdeild_tilvik add column if not exists aefing boolean not null default false;
 
 create table if not exists hrafn.atkvaedi (
   umdeilt   bigint not null references hrafn.umdeild(id) on delete cascade,
@@ -236,6 +238,30 @@ begin
           from leikir g where g.leikmadur = v_id and g.dags = v_dags);
 end $$;
 
+-- Sendir umdeilt svar úr æfingaleik í dóm (engin stig, en bætist á svaralistann ef samþykkt).
+create or replace function public.senda_umdeilt(kodi text, nafn text, pin text, dags date,
+                                                 spurning text, texti text, svar text, lykill text)
+returns json language plpgsql security definer
+set search_path = hrafn, extensions, public as $$
+#variable_conflict use_column
+declare v_id uuid; v_umdeilt bigint; v_dags date := dags;
+        v_spurning text := spurning; v_texti text := coalesce(texti, ''); v_svar text := svar; v_lykill text := lykill;
+begin
+  v_id := sannreyna(kodi, nafn, pin);
+  if coalesce(v_spurning, '') = '' or coalesce(v_lykill, '') = '' or coalesce(v_svar, '') = ''
+     or length(v_svar) > 100 or length(v_texti) > 300 or length(v_spurning) > 100 then
+    raise exception 'Ógild gögn.';
+  end if;
+  insert into umdeild as u (spurning, spurningatexti, svar, lykill)
+    values (v_spurning, v_texti, v_svar, v_lykill)
+    on conflict on constraint umdeild_spurning_lykill_key do nothing;
+  select u.id into v_umdeilt from umdeild u where u.spurning = v_spurning and u.lykill = v_lykill;
+  insert into umdeild_tilvik (umdeilt, leikmadur, dags, aefing) values (v_umdeilt, v_id, v_dags, true) on conflict do nothing;
+  insert into atkvaedi (umdeilt, leikmadur, samthykkt) values (v_umdeilt, v_id, true) on conflict do nothing;
+  perform meta(v_umdeilt);
+  return (select json_build_object('stada', u.stada, 'flokkur', u.flokkur) from umdeild u where u.id = v_umdeilt);
+end $$;
+
 create or replace function public.saekja_leik(kodi text, nafn text, pin text, dags date)
 returns json language plpgsql security definer
 set search_path = hrafn, extensions, public as $$
@@ -293,7 +319,8 @@ begin
       'nei', (select count(*) from atkvaedi a where a.umdeilt = u.id and not a.samthykkt),
       'minn', (select json_build_object('samthykkt', a.samthykkt, 'flokkur', a.flokkur)
                from atkvaedi a where a.umdeilt = u.id and a.leikmadur = v_id),
-      'mitt_svar', exists (select 1 from umdeild_tilvik t where t.umdeilt = u.id and t.leikmadur = v_id)
+      'mitt_svar', exists (select 1 from umdeild_tilvik t where t.umdeilt = u.id and t.leikmadur = v_id),
+      'aefing', not exists (select 1 from umdeild_tilvik t where t.umdeilt = u.id and not t.aefing)
     ) order by u.stofnad), '[]')
     from umdeild u where u.stada = 'opid'));
 end $$;
@@ -335,7 +362,8 @@ begin
     'public.breyta_pin(text,text,text,text)', 'public.vista_leik(text,text,text,date,jsonb,boolean)',
     'public.saekja_leik(text,text,text,date)', 'public.stigatafla(text,text,text,date)',
     'public.umdeild_svor(text,text,text)', 'public.greida_atkvaedi(text,text,text,bigint,boolean,int)',
-    'public.samthykkt_svor()'
+    'public.samthykkt_svor()',
+    'public.senda_umdeilt(text,text,text,date,text,text,text,text)'
   ] loop
     execute 'revoke all on function ' || f || ' from public';
     if exists (select 1 from pg_roles where rolname = 'anon') then

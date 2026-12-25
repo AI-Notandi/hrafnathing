@@ -71,6 +71,9 @@
     vistaLeik: function (dags, nidurstodur, lokid) {
       return kallaInnskrad("vista_leik", { dags: dags, nidurstodur: nidurstodur, lokid: lokid });
     },
+    sendaUmdeilt: function (dags, spurning, texti, svar, lykill) {
+      return kallaInnskrad("senda_umdeilt", { dags: dags, spurning: spurning, texti: texti, svar: svar, lykill: lykill });
+    },
     saekjaLeik: function (dags) { return kallaInnskrad("saekja_leik", { dags: dags }); },
     stigatafla: function (dags) { return kallaInnskrad("stigatafla", { dags: dags }); },
     umdeild: function () { return kallaInnskrad("umdeild_svor"); },
