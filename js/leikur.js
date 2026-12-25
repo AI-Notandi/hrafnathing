@@ -446,11 +446,16 @@
     (nyskraning ? G.nyskra(kodi, nafn, pin) : G.innskra(kodi, nafn, pin)).then(function () {
       h.disabled = false;
       $("innskra-pin").value = "";
+      var g = lesa(); g.skradHer = true; vista(g);
       sendaOsent();
       uppfaeraForsidu();
     }, function (villa) {
       h.disabled = false;
-      $("innskra-villa").textContent = villa.message;
+      var t = villa.message;
+      if (!nyskraning && /fjölskyldukóði|nafn eða PIN/i.test(t)) {
+        t += " Ef þú hefur ekki skráð þig áður skaltu smella á „Nýr í fjölskyldunni? Nýskráðu þig“ hér fyrir neðan.";
+      }
+      $("innskra-villa").textContent = t;
     });
   }
   function utskra() {
@@ -612,7 +617,7 @@
     $("reglur-opna").addEventListener("click", function () { $("reglur").showModal(); });
     $("reglur-loka").addEventListener("click", function () { $("reglur").close(); });
 
-    $("skra-inn").addEventListener("click", function () { synaInnskraningu(false); });
+    $("skra-inn").addEventListener("click", function () { synaInnskraningu(!lesa().skradHer); });
     $("lok-skra").addEventListener("click", function () { synaInnskraningu(false); });
     $("innskra-skipta").addEventListener("click", function () { synaInnskraningu(!nyskraning); });
     $("innskraform").addEventListener("submit", innskraSenda);
