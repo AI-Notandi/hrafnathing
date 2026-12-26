@@ -5,6 +5,8 @@
 //   "texti"  spurningin sjálf
 //   "daemi"  (valfrjálst) dæmi sem birtist undir spurningunni
 //   "timi"   (valfrjálst) sekúndur á spurninguna, sjálfgefið 40
+//   "haett"  (valfrjálst) true = spurningin er ekki lengur notuð, t.d. af því að
+//            möguleg svör eru of fá (miðað er við minnst 30 svör)
 //   "svor"   listi af svörum: ["Birtingarmynd", flokkur, "samheiti", "samheiti", ...]
 //
 // Flokkur segir hversu sjaldgæft svarið er:
@@ -29,7 +31,7 @@ window.SPURNINGAR = [
  ["Toppönd",5],["Gulönd",5],["Haftyrðill",5],["Þórshani",5],["Keldusvín",5],["Grafönd",5],
  ["Skeiðönd",5],["Flórgoði",5],["Sandlóa",5],["Tjaldur",3],["Margæs",5],["Helsingi",5]
 ]},
-{"id":"jolasveinar","texti":"Nefndu íslenskan jólasvein","daemi":"þeir eru þrettán","svor":[
+{"id":"jolasveinar","haett":true,"texti":"Nefndu íslenskan jólasvein","daemi":"þeir eru þrettán","svor":[
  ["Stekkjarstaur",1],["Stúfur",1],["Hurðaskellir",1],["Skyrgámur",1,"Skyrjarmur"],["Kertasníkir",1],
  ["Giljagaur",2],["Þvörusleikir",2],["Askasleikir",2],["Bjúgnakrækir",2],["Gluggagægir",2],
  ["Ketkrókur",2],["Pottaskefill",3,"Pottasleikir"],["Gáttaþefur",3]
@@ -240,7 +242,7 @@ window.SPURNINGAR = [
  ["Fagurgrænn",5],["Kóngablár",4],["Ljósrauður",3],["Mosagrænn",4],["Himinblár",4],["Antrasít",5],
  ["Fílabeinshvítur",5],["Rúbínrauður",5],["Smaragðsgrænn",5],["Blásvartur",5]
 ]},
-{"id":"solkerfid","texti":"Nefndu hnött í sólkerfinu","daemi":"reikistjörnur, tungl, dvergreikistjörnur…","svor":[
+{"id":"solkerfid","haett":true,"texti":"Nefndu hnött í sólkerfinu","daemi":"reikistjörnur, tungl, dvergreikistjörnur…","svor":[
  ["Jörðin",1,"Jörð"],["Mars",1],["Júpíter",1],["Satúrnus",1],["Venus",1],["Sólin",1,"Sól"],
  ["Tunglið",1,"Máninn","Tungl","Máni"],["Merkúríus",2],["Úranus",2],["Neptúnus",2],["Plútó",2],
  ["Halastjarna",3,"Halleyjarhalastjarnan"],["Ceres",4],["Evrópa",4],["Íó",4],["Títan",4],
@@ -273,7 +275,7 @@ window.SPURNINGAR = [
  ["Sólstafir",4],["Dimma",4],["Tappi Tíkarrass",4],["Botnleðja",4],["Hjaltalín",4],["Moses Hightower",4],
  ["Purrkur Pillnikk",5],["Þeyr",5],["Árstíðir",5],["Grafík",5],["Mezzoforte",4],["Ríó tríó",4]
 ]},
-{"id":"thorramatur","texti":"Nefndu þorramat","svor":[
+{"id":"thorramatur","haett":true,"texti":"Nefndu þorramat","svor":[
  ["Hákarl",1,"Kæstur hákarl"],["Hrútspungar",1,"Súrir hrútspungar","Pungar"],["Svið",1,"Sviðakjammi"],
  ["Harðfiskur",1],["Hangikjöt",1],["Sviðasulta",2],["Slátur",2],["Blóðmör",2],["Lifrarpylsa",2],
  ["Rófustappa",2],["Flatkaka",2,"Flatbrauð"],["Rúgbrauð",2],["Brennivín",2],["Lundabaggi",3],
@@ -454,7 +456,7 @@ window.SPURNINGAR = [
  ["Tvílembingur",4],["Þrílembingur",4],["Einlembingur",4],["Skjáta",4],["Geldingur",4],["Bekri",5],
  ["Kvíaær",5],["Geldfé",5],["Hyrningur",5],["Veturgamall hrútur",5]
 ]},
-{"id":"gamlir-manudir","texti":"Nefndu mánuð úr gamla íslenska tímatalinu","daemi":"t.d. þorri","svor":[
+{"id":"gamlir-manudir","haett":true,"texti":"Nefndu mánuð úr gamla íslenska tímatalinu","daemi":"t.d. þorri","svor":[
  ["Þorri",1],["Góa",1],["Einmánuður",2],["Harpa",2],["Gormánuður",3],["Skerpla",3],["Sólmánuður",3],
  ["Heyannir",3],["Tvímánuður",4],["Haustmánuður",4],["Ýlir",4],["Mörsugur",4]
 ]},
@@ -1284,7 +1286,7 @@ window.SPURNINGAR = [
  ["Kattholt",3],["Kirsuberjadalur",5],["Þyrnirósadalur",5],["Fröken Bock",4,"Fröken Bokk"],["Mía",3],
  ["Rasmus",4,"Rasmus á flakki"],["Saltkrákan",4],["Tjorven",5],["Melker",5],["Pelli",5]
 ]},
-{"id":"andres-ond","texti":"Nefndu persónu úr Andrésar andar-heiminum","svor":[
+{"id":"andres-ond","haett":true,"texti":"Nefndu persónu úr Andrésar andar-heiminum","svor":[
  ["Andrés Önd",1,"Andrés"],["Jóakim aðalönd",1,"Jóakim","Jóakim frændi"],["Mikki mús",1,"Mikki"],
  ["Ripp, Rapp og Rupp",1,"Ripp","Rapp","Rupp"],["Andrésína",1],["Guffi",1],["Plútó",2],["Mína mús",2,"Mína"],
  ["Georg gírlausi",2,"Georg"],["Bjarnabófarnir",2],["Amelía",3],["Gústi gæs",3,"Gústi"],["Amma Önd",3],
@@ -1416,7 +1418,7 @@ window.SPURNINGAR = [
  ["Wingspan",4],["7 Wonders",4],["Kingdomino",4],["Dobble",4],["Exploding Kittens",4],["Bang",4],
  ["Varúlfur",4,"Werewolf"],["Carrom",5],["Rummikub",3],["Blokus",5],["Qwirkle",5],["Sequence",4]
 ]},
-{"id":"spil-stokkur","texti":"Nefndu leik sem spilaður er með spilastokki","svor":[
+{"id":"spil-stokkur","haett":true,"texti":"Nefndu leik sem spilaður er með spilastokki","svor":[
  ["Ólsen ólsen",1,"Ólsen"],["Veiðimaður",1],["Kapall",1],["Póker",1],["Svarti Pétur",1],["Kani",2],["Manni",2],
  ["Rommí",2],["Brids",2,"Bridds"],["Asni",2],["Svindl",2],["Tuttugu og einn",2,"Blackjack"],["Stríð",2],
  ["Félagsvist",3,"Vist"],["Forseti",3,"Skítakall"],["Kasína",3],["Rússi",3],["Langavitleysa",3],["Kanasta",3],
@@ -1517,7 +1519,7 @@ window.SPURNINGAR = [
  ["Tunna",4],["Kúbik",4],["Gígabæti",3],["Megavatt",4],["Spönn",5],["Skeffa",5],["Pottur",5],["Mörk",5],
  ["Fjórðungur",5],["Vika",3],["Mánuður",3]
 ]},
-{"id":"stjornumerki","texti":"Nefndu stjörnumerki","daemi":"í dýrahringnum eða á himninum","svor":[
+{"id":"stjornumerki","haett":true,"texti":"Nefndu stjörnumerki","daemi":"í dýrahringnum eða á himninum","svor":[
  ["Hrútur",1,"Hrúturinn"],["Naut",1,"Nautið"],["Tvíburar",1,"Tvíburarnir"],["Krabbi",1,"Krabbinn"],
  ["Ljón",1,"Ljónið"],["Meyja",1,"Meyjan"],["Vog",1,"Vogin"],["Sporðdreki",1,"Sporðdrekinn"],
  ["Bogmaður",1,"Bogmaðurinn"],["Steingeit",1,"Steingeitin"],["Vatnsberi",1,"Vatnsberinn"],

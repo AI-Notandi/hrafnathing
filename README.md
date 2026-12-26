@@ -41,6 +41,8 @@ Allar spurningar eru í `data/spurningar.js`. Hver spurning lítur svona út:
   (40 stig), og *Æður* og *Æðarkolla* eru samþykkt sem sama svar.
 - Flokkar: 1 = algengt (20 stig), 2 = 40, 3 = 60, 4 = 80, 5 = mjög sjaldgæft (100 stig).
 - `timi` (valfrjálst) breytir tímanum úr 40 sekúndum, t.d. `"timi":60`.
+- Hver spurning þarf minnst 30 möguleg svör, helst fleiri, annars er lítið að marka hvað er sjaldgæft.
+- `"haett":true` tekur spurningu úr umferð án þess að eyða henni.
 - Gættu að kommunum: komma á milli spurninga, en engin á eftir síðasta stakinu í lista.
 
 Áður en breytingar fara á vefinn má yfirfara bankann með

@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROT = Path(__file__).resolve().parent.parent
 SPURNINGAR = ROT / "data" / "spurningar.js"
-MIN_SVOR = 12
+MIN_SVOR = 30  # færri svör: varla marktækt hvað er sjaldgæft
 
 
 def normalize(s):
@@ -72,7 +72,7 @@ def yfirfara(spurningar, banki_til_samanburdar, bin):
         textar.add(t)
 
         svor = q.get("svor", [])
-        if len(svor) < MIN_SVOR:
+        if len(svor) < MIN_SVOR and not q.get("haett"):
             abendingar.append(f"{qid}: aðeins {len(svor)} svör")
         nofn = {}
         flokkar = []

@@ -13,6 +13,10 @@
   var SKJAIR = ["forsida", "leikur", "lok", "innskraning", "stigatafla", "domstoll"];
 
   var BANKI = window.SPURNINGAR || [];
+  // Spurningar með of fá möguleg svör eru merktar "haett". Þær detta út frá og með
+  // þessum degi, svo að leikir fyrri daga breytist ekki.
+  var HAETT_FRA = "2026-12-27";
+  var VIRKAR = BANKI.filter(function (q) { return !q.haett; });
   var BEYGINGAR = window.BEYGINGAR || {};
   var S = window.Samsvorun;
   var G = window.Gagnagrunnur;
@@ -63,16 +67,28 @@
 
   // Sömu spurningar fyrir alla á sama degi. Farið er í gegnum allan bankann
   // í stokkaðri röð áður en nokkur spurning endurtekur sig.
+  // Nýr hringur hófst HAETT_FRA; þá fara spurningar síðustu tveggja daga á undan aftast.
   function spurningarDagsins(lykill) {
-    var N = BANKI.length, valdar = [], i = dagnumer(lykill) * FJOLDI, cache = {};
+    var nytt = lykill >= HAETT_FRA;
+    var banki = nytt ? VIRKAR : BANKI;
+    var N = banki.length, valdar = [], cache = {};
+    var i = (dagnumer(lykill) - (nytt ? dagnumer(HAETT_FRA) : 0)) * FJOLDI;
     while (valdar.length < Math.min(FJOLDI, N)) {
       var umf = Math.floor(i / N);
-      if (!cache[umf]) cache[umf] = stokka(BANKI, slembi(umf * 7919 + 13));
+      if (!cache[umf]) {
+        cache[umf] = stokka(banki, slembi(umf * 7919 + 13));
+        if (nytt && umf === 0) cache[umf] = nyspiladarAftast(cache[umf]);
+      }
       var q = cache[umf][i % N];
       if (valdar.indexOf(q) === -1) valdar.push(q);
       i++;
     }
     return valdar;
+  }
+  function nyspiladarAftast(listi) {
+    var nyspiladar = spurningarDagsins("2026-12-25").concat(spurningarDagsins("2026-12-26"));
+    function er(q) { return nyspiladar.indexOf(q) !== -1; }
+    return listi.filter(function (q) { return !er(q); }).concat(listi.filter(er));
   }
 
   function merkiFyrir(r) {
@@ -180,7 +196,7 @@
         if (vistad && vistad.lokid) return synaLok();
       } else {
         leikur = { hamur: hamur, dags: dags, nidurstodur: [],
-                   spurningar: stokka(BANKI, Math.random).slice(0, FJOLDI) };
+                   spurningar: stokka(VIRKAR, Math.random).slice(0, FJOLDI) };
       }
       syna("leikur");
       naestaSpurning();
