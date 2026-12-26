@@ -16,6 +16,7 @@
   // Spurningar með of fá möguleg svör eru merktar "haett". Þær detta út frá og með
   // þessum degi, svo að leikir fyrri daga breytist ekki.
   var HAETT_FRA = "2026-12-27";
+  var ELDRI = BANKI.filter(function (q) { return !q.fra; });   // bankinn fyrir þann dag
   var VIRKAR = BANKI.filter(function (q) { return !q.haett; });
   var BEYGINGAR = window.BEYGINGAR || {};
   var S = window.Samsvorun;
@@ -70,7 +71,7 @@
   // Nýr hringur hófst HAETT_FRA; þá fara spurningar síðustu tveggja daga á undan aftast.
   function spurningarDagsins(lykill) {
     var nytt = lykill >= HAETT_FRA;
-    var banki = nytt ? VIRKAR : BANKI;
+    var banki = nytt ? VIRKAR : ELDRI;
     var N = banki.length, valdar = [], cache = {};
     var i = (dagnumer(lykill) - (nytt ? dagnumer(HAETT_FRA) : 0)) * FJOLDI;
     while (valdar.length < Math.min(FJOLDI, N)) {
