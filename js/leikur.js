@@ -577,19 +577,32 @@
     $("domstoll-listi").innerHTML = "";
     G.umdeild().then(teiknaDomstol, function (v) { $("domstoll-skilabod").textContent = v.message; });
   }
+  function googleHlekkur(texti, leit) {
+    var a = el("a", "hnappur domur-leit", "🔍 " + texti);
+    a.href = "https://www.google.com/search?q=" + encodeURIComponent(leit);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+  // Hvað vantar til að svarið verði afgreitt.
+  function domstada(s) {
+    if (!s.virkir) return "bíður dóms";
+    if (s.frestur_lidinn) return "frestur liðinn, meirihluti greiddra atkvæða ræður";
+    return "þarf " + (Math.floor(s.virkir / 2) + 1) + " af " + s.virkir + " virkum · frestur til " +
+           new Date(s.frestur).toLocaleDateString("is-IS", { day: "numeric", month: "long" });
+  }
   function teiknaDomstol(r) {
     var listi = $("domstoll-listi");
     listi.innerHTML = "";
-    var thorf = Math.floor(r.leikmenn / 2) + 1;
     $("domstoll-skilabod").textContent = r.svor.length
-      ? "Svar er samþykkt þegar " + thorf + " af " + r.leikmenn + " skráðum segja já. Sá sem svaraði telst með, en minnst einn annar þarf að samþykkja."
+      ? "Svar er samþykkt þegar meirihluti virkra spilara segir já. Eftir 5 daga ræður meirihluti greiddra atkvæða. Sá sem svaraði telst með, en minnst einn annar þarf að samþykkja."
       : "Engin svör bíða dóms. 🎉";
     r.svor.forEach(function (s) {
       var kort = el("div", "domur");
       kort.appendChild(el("div", "domur-q", s.spurning + (s.aefing ? " · úr æfingu (engin stig)" : "")));
       kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“"));
       kort.appendChild(el("div", "domur-fra", "Frá: " + (s.fra || []).join(", ") +
-                          " · ✅ " + s.ja + " · ❌ " + s.nei + " · þarf " + thorf));
+                          " · ✅ " + s.ja + " · ❌ " + s.nei + " · " + domstada(s)));
       if (s.mitt_svar) {
         kort.appendChild(el("div", "domur-mitt", "Þitt svar: bíður dóms hinna."));
       } else {
@@ -597,6 +610,10 @@
           kort.appendChild(el("div", "domur-mitt", "Þú hefur dæmt: " +
             (s.minn.samthykkt ? "✅ rétt " + MERKI[s.minn.flokkur || 3] : "❌ rangt") + ". Þú getur breytt því."));
         }
+        var leit = el("div", "domur-leitir"), upphaf = "„" + s.spurning + "“: er „" + s.svar + "“ ";
+        leit.appendChild(googleHlekkur("Er þetta rétt?", upphaf + "rétt svar?"));
+        leit.appendChild(googleHlekkur("Hversu algengt?", upphaf + "algengt eða sjaldgæft?"));
+        kort.appendChild(leit);
         kort.appendChild(el("div", "domur-spurt", "Er þetta rétt svar? Ef já, hversu sjaldgæft?"));
         var hnappar = el("div", "domur-hnappar");
         [1, 2, 3, 4, 5].forEach(function (f) {

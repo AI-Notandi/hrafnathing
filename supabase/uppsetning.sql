@@ -127,14 +127,31 @@ begin
   where g.leikmadur = p_leikmadur and g.dags = p_dags;
 end $$;
 
--- Athugar hvort meirihluti skráðra leikmanna hafi samþykkt eða hafnað svari.
+-- Fjöldi virkra leikmanna gagnvart umdeildu svari: þeir sem hafa spilað leik dagsins
+-- síðustu 14 daga eða greitt atkvæði um svarið (sá sem svaraði telst alltaf með).
+create or replace function hrafn.virkir(p_umdeilt bigint)
+returns int language sql stable security definer
+set search_path = hrafn, extensions, public as $$
+  select count(*)::int from leikmenn l
+   where exists (select 1 from leikir g where g.leikmadur = l.id and g.uppfaert > now() - interval '14 days')
+      or exists (select 1 from atkvaedi a where a.umdeilt = p_umdeilt and a.leikmadur = l.id);
+$$;
+
+-- Hvenær frestur til að dæma rennur út; eftir það ræður meirihluti greiddra atkvæða.
+create or replace function hrafn.frestur(p_stofnad timestamptz)
+returns timestamptz language sql stable
+set search_path = hrafn, extensions, public as $$
+  select p_stofnad + interval '5 days';
+$$;
+
+-- Athugar hvort meirihluti virkra leikmanna (eða greiddra atkvæða, sé fresturinn liðinn)
+-- hafi samþykkt eða hafnað svari. Á jöfnu er svarinu hafnað.
 create or replace function hrafn.meta(p_umdeilt bigint)
 returns void language plpgsql security definer
 set search_path = hrafn, extensions, public as $$
 declare v_alls int; v_ja int; v_nei int; v_ja_annarra int; v_flokkur int; r record;
 begin
   if (select stada from umdeild where id = p_umdeilt) <> 'opid' then return; end if;
-  select count(*) into v_alls from leikmenn;
   select count(*) filter (where samthykkt), count(*) filter (where not samthykkt)
     into v_ja, v_nei from atkvaedi where umdeilt = p_umdeilt;
   -- Já frá öðrum en þeim sem stóðu við svarið (enginn samþykkir sitt eigið svar einn).
@@ -142,11 +159,17 @@ begin
    where a.umdeilt = p_umdeilt and a.samthykkt
      and not exists (select 1 from umdeild_tilvik t where t.umdeilt = p_umdeilt and t.leikmadur = a.leikmadur);
 
+  if (select now() >= frestur(stofnad) from umdeild where id = p_umdeilt) then
+    v_alls := v_ja + v_nei;
+  else
+    v_alls := virkir(p_umdeilt);
+  end if;
+
   if v_ja * 2 > v_alls and v_ja_annarra >= 1 then
     select coalesce(round(avg(flokkur))::int, 3) into v_flokkur
       from atkvaedi where umdeilt = p_umdeilt and samthykkt and flokkur is not null;
     update umdeild set stada = 'samthykkt', flokkur = v_flokkur, afgreitt = now() where id = p_umdeilt;
-  elsif (v_alls - v_nei) * 2 <= v_alls then
+  elsif v_nei >= 1 and (v_alls - v_nei) * 2 <= v_alls then
     update umdeild set stada = 'hafnad', afgreitt = now() where id = p_umdeilt;
   else
     return;
@@ -160,6 +183,8 @@ end $$;
 revoke all on function hrafn.sannreyna(text, text, text) from public;
 revoke all on function hrafn.endurreikna(uuid, date) from public;
 revoke all on function hrafn.meta(bigint) from public;
+revoke all on function hrafn.virkir(bigint) from public;
+revoke all on function hrafn.frestur(timestamptz) from public;
 
 -- ---------- föll sem vefsíðan kallar á ----------
 
@@ -307,16 +332,23 @@ end $$;
 create or replace function public.umdeild_svor(kodi text, nafn text, pin text)
 returns json language plpgsql security definer
 set search_path = hrafn, extensions, public as $$
-declare v_id uuid; v_alls int;
+declare v_id uuid; v_alls int; r record;
 begin
   v_id := sannreyna(kodi, nafn, pin);
   select count(*) into v_alls from leikmenn;
+  -- Frestur getur runnið út og leikmenn orðið óvirkir án þess að nokkur kjósi.
+  for r in select u.id from umdeild u where u.stada = 'opid' loop
+    perform meta(r.id);
+  end loop;
   return json_build_object('leikmenn', v_alls, 'svor', (
     select coalesce(json_agg(json_build_object(
       'id', u.id, 'spurning', u.spurningatexti, 'svar', u.svar,
       'fra', (select json_agg(distinct l.nafn) from umdeild_tilvik t join leikmenn l on l.id = t.leikmadur where t.umdeilt = u.id),
       'ja', (select count(*) from atkvaedi a where a.umdeilt = u.id and a.samthykkt),
       'nei', (select count(*) from atkvaedi a where a.umdeilt = u.id and not a.samthykkt),
+      'virkir', virkir(u.id),
+      'frestur', frestur(u.stofnad),
+      'frestur_lidinn', now() >= frestur(u.stofnad),
       'minn', (select json_build_object('samthykkt', a.samthykkt, 'flokkur', a.flokkur)
                from atkvaedi a where a.umdeilt = u.id and a.leikmadur = v_id),
       'mitt_svar', exists (select 1 from umdeild_tilvik t where t.umdeilt = u.id and t.leikmadur = v_id),

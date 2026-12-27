@@ -62,8 +62,10 @@ Ef `js/stillingar.js` er tengt við [Supabase](https://supabase.com) (ókeypis) 
 
 - **Notendur:** nafn + 4 stafa PIN + sameiginlegur fjölskyldukóði. Fyrsti notandinn sem nýskráir sig ákveður kóðann.
 - **Stigatafla:** dagsins, vikunnar (frá mánudegi), mánaðarins og frá upphafi.
-- **Svör til dóms:** svar sem leikmaður stendur við (❓) fer í dóm. Það er samþykkt þegar meirihluti allra
-  skráðra segir já (sá sem svaraði telst með, en minnst einn annar þarf að samþykkja). Hver sem samþykkir
+- **Svör til dóms:** svar sem leikmaður stendur við (❓) fer í dóm. Það er samþykkt þegar meirihluti virkra
+  spilara segir já (sá sem svaraði telst með, en minnst einn annar þarf að samþykkja). Virkur er sá sem hefur
+  spilað leik dagsins síðustu 14 daga eða greitt atkvæði um svarið. Eftir 5 daga ræður meirihluti greiddra
+  atkvæða. Á jöfnu er svarinu hafnað. Google-hnappar í dómnum opna tilbúna leit í nýjum flipa. Hver sem samþykkir
   velur hversu sjaldgæft svarið er og meðaltalið ræður stigunum. Samþykkt svör bætast sjálfkrafa á svaralistann.
   Ef svarinu er hafnað fást 0 stig fyrir það.
 
