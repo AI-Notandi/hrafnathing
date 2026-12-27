@@ -299,7 +299,8 @@ begin
           from leikir g where g.leikmadur = v_id and g.dags = v_dags);
 end $$;
 
--- Stigatöflur: dagsins, vikunnar (frá mánudegi), mánaðarins og frá upphafi.
+-- Stigatöflur: dagsins, vikunnar (frá mánudegi, 5 bestu dagar), mánaðarins (20 bestu dagar)
+-- og frá upphafi (meðaltal á leik; þeir sem hafa spilað færri en 10 leiki raðast aftast).
 create or replace function public.stigatafla(kodi text, nafn text, pin text, dags date)
 returns json language plpgsql security definer
 set search_path = hrafn, extensions, public as $$
@@ -311,16 +312,19 @@ begin
   return json_build_object(
     'dagur', (select coalesce(json_agg(json_build_object('nafn', l.nafn, 'stig', g.stig) order by g.stig desc, l.nafn), '[]')
               from leikir g join leikmenn l on l.id = g.leikmadur where g.lokid and g.dags = v_dags),
-    'vika', (select coalesce(json_agg(x order by (x->>'stig')::int desc), '[]') from (
-              select json_build_object('nafn', l.nafn, 'stig', sum(g.stig), 'leikir', count(*)) x
-              from leikir g join leikmenn l on l.id = g.leikmadur
-              where g.lokid and g.dags between v_vika and v_dags group by l.nafn) s),
-    'manudur', (select coalesce(json_agg(x order by (x->>'stig')::int desc), '[]') from (
-              select json_build_object('nafn', l.nafn, 'stig', sum(g.stig), 'leikir', count(*)) x
-              from leikir g join leikmenn l on l.id = g.leikmadur
-              where g.lokid and g.dags between v_manudur and v_dags group by l.nafn) s),
-    'allt', (select coalesce(json_agg(x order by (x->>'stig')::int desc), '[]') from (
+    'vika', (select coalesce(json_agg(x order by (x->>'stig')::int desc, x->>'nafn'), '[]') from (
+              select json_build_object('nafn', l.nafn, 'stig', sum(g.stig) filter (where g.nr <= 5), 'leikir', count(*)) x
+              from (select leikmadur, stig, row_number() over (partition by leikmadur order by stig desc, dags) nr
+                    from leikir where lokid and dags between v_vika and v_dags) g
+              join leikmenn l on l.id = g.leikmadur group by l.nafn) s),
+    'manudur', (select coalesce(json_agg(x order by (x->>'stig')::int desc, x->>'nafn'), '[]') from (
+              select json_build_object('nafn', l.nafn, 'stig', sum(g.stig) filter (where g.nr <= 20), 'leikir', count(*)) x
+              from (select leikmadur, stig, row_number() over (partition by leikmadur order by stig desc, dags) nr
+                    from leikir where lokid and dags between v_manudur and v_dags) g
+              join leikmenn l on l.id = g.leikmadur group by l.nafn) s),
+    'allt', (select coalesce(json_agg(x order by (x->>'gildur')::boolean desc, (x->>'medaltal')::numeric desc, x->>'nafn'), '[]') from (
               select json_build_object('nafn', l.nafn, 'stig', sum(g.stig), 'leikir', count(*),
+                                       'medaltal', round(avg(g.stig), 1), 'gildur', count(*) >= 10,
                                        'dagar', json_agg(g.dags order by g.dags)) x
               from leikir g join leikmenn l on l.id = g.leikmadur
               where g.lokid group by l.nafn) s),

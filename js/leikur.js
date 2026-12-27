@@ -535,9 +535,9 @@
     var rodir = toflugogn[toflutegund] || [];
     var skyring = {
       dagur: "Leikur dagsins " + fallegDags(dagsetning()),
-      vika: "Frá mánudeginum " + fallegDags(toflugogn.vika_fra),
-      manudur: "Það sem af er mánuðinum",
-      allt: "Öll stig frá upphafi"
+      vika: "Frá mánudeginum " + fallegDags(toflugogn.vika_fra) + ". Samtala 5 bestu daga.",
+      manudur: "Það sem af er mánuðinum. Samtala 20 bestu daga.",
+      allt: "Meðaltal á leik frá upphafi. Sæti fæst eftir 10 leiki."
     }[toflutegund];
     efni.appendChild(el("p", "tafla-skyring", skyring));
     if (!rodir.length) {
@@ -547,21 +547,22 @@
     }
     var tafla = el("table", "tafla");
     var haus = el("tr");
-    var dalkar = toflutegund === "allt" ? ["", "Nafn", "Stig", "Leikir", "Meðaltal", "Lengsta röð"]
+    var dalkar = toflutegund === "allt" ? ["", "Nafn", "Meðaltal", "Leikir", "Stig alls", "Lengsta röð"]
                : toflutegund === "dagur" ? ["", "Nafn", "Stig"] : ["", "Nafn", "Stig", "Leikir"];
     dalkar.forEach(function (d) { haus.appendChild(el("th", null, d)); });
     tafla.appendChild(el("thead")).appendChild(haus);
     var tbody = el("tbody"), eg = (G.notandi() || {}).nafn, saeti = 0, fyrriStig = null;
     rodir.forEach(function (r, i) {
-      if (r.stig !== fyrriStig) saeti = i + 1;
-      fyrriStig = r.stig;
+      var allt = toflutegund === "allt", gildi = allt ? r.medaltal : r.stig;
+      if (gildi !== fyrriStig) saeti = i + 1;
+      fyrriStig = gildi;
       var tr = el("tr", r.nafn === eg ? "eg" : "");
-      tr.appendChild(el("td", "saeti", saeti <= 3 ? ["🥇", "🥈", "🥉"][saeti - 1] : saeti + "."));
+      tr.appendChild(el("td", "saeti", allt && !r.gildur ? "–" : saeti <= 3 ? ["🥇", "🥈", "🥉"][saeti - 1] : saeti + "."));
       tr.appendChild(el("td", "nafn", r.nafn));
-      tr.appendChild(el("td", "tala", String(r.stig)));
+      tr.appendChild(el("td", "tala", allt ? r.medaltal.toFixed(1).replace(".", ",") : String(r.stig)));
       if (toflutegund !== "dagur") tr.appendChild(el("td", "tala", String(r.leikir)));
-      if (toflutegund === "allt") {
-        tr.appendChild(el("td", "tala", String(Math.round(r.stig / r.leikir))));
+      if (allt) {
+        tr.appendChild(el("td", "tala", String(r.stig)));
         tr.appendChild(el("td", "tala", String(lengstaRod(r.dagar || []))));
       }
       tbody.appendChild(tr);

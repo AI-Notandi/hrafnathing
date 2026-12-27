@@ -61,7 +61,8 @@ samþykkir svarið er því bætt inn í `data/spurningar.js`, og þannig batnar
 Ef `js/stillingar.js` er tengt við [Supabase](https://supabase.com) (ókeypis) bætist við:
 
 - **Notendur:** nafn + 4 stafa PIN + sameiginlegur fjölskyldukóði. Fyrsti notandinn sem nýskráir sig ákveður kóðann.
-- **Stigatafla:** dagsins, vikunnar (frá mánudegi), mánaðarins og frá upphafi.
+- **Stigatafla:** dagsins, vikunnar (frá mánudegi, samtala 5 bestu daga), mánaðarins (samtala 20 bestu daga)
+  og frá upphafi (meðaltal á leik, sæti fæst eftir 10 leiki).
 - **Svör til dóms:** svar sem leikmaður stendur við (❓) fer í dóm. Það er samþykkt þegar meirihluti virkra
   spilara segir já (sá sem svaraði telst með, en minnst einn annar þarf að samþykkja). Virkur er sá sem hefur
   spilað leik dagsins síðustu 14 daga eða greitt atkvæði um svarið. Eftir 5 daga ræður meirihluti greiddra
