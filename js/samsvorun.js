@@ -151,8 +151,97 @@
     return besta;
   }
 
+  // ---------- uppástungur um stafsetningu ----------
+  // Orðasafn: orð úr öllum svaralistum (og beygingar þeirra) og sérnöfn úr BÍN (data/nofn.js).
+  function byggjaOrdasafn(spurningar, beygingar, nofn) {
+    var safn = { thekkt: new Set(), nofn: new Set(), ord: [], eftirFold: new Map() };
+    function baeta(o, nafn) {
+      var n = normalize(o);
+      if (nafn) safn.nofn.add(n);
+      if (n.length < 4 || n.indexOf(" ") !== -1 || safn.thekkt.has(n)) return;
+      var faersla = { ord: o, n: n, f: fold(o), nafn: nafn };
+      safn.thekkt.add(n);
+      safn.ord.push(faersla);
+      if (!safn.eftirFold.has(faersla.f)) safn.eftirFold.set(faersla.f, faersla);
+    }
+    spurningar.forEach(function (q) {
+      q.svor.forEach(function (s) {
+        [s[0]].concat(s.slice(2)).forEach(function (n) {
+          n.split(/[\s\-–.,!?:()\/"„“]+/).forEach(function (o) { if (o) baeta(o, false); });
+        });
+      });
+    });
+    nofn.forEach(function (o) { baeta(o, true); });
+    Object.keys(beygingar).forEach(function (k) {
+      beygingar[k].forEach(function (m) {
+        m.split(" ").forEach(function (o) { safn.thekkt.add(o); });
+      });
+    });
+    return safn;
+  }
+
+  // Er spurt um sérnöfn? Annars eiga nöfnin í BÍN ekki erindi í uppástungur.
+  function erNafnaspurning(spurning, safn) {
+    var n = spurning.svor.filter(function (s) {
+      return normalize(s[0]).split(" ").some(function (o) { return safn.nofn.has(o); });
+    }).length;
+    return n >= spurning.svor.length * 0.4;
+  }
+
+  function hastafur(o) { return o.charAt(0).toUpperCase() + o.slice(1); }
+
+  // Skilar réttara orði, eða null ef orðið er þekkt eða ekkert líkt finnst.
+  function leidrettaOrd(o, safn, medNofnum) {
+    var n = normalize(o);
+    if (n.length < 4 || n.indexOf(" ") !== -1) return null;
+    // Tómasardóttir → Tómasdóttir, Magnúsarson → Magnússon (hitt er til en fágætt)
+    var fodur = medNofnum && /^(.+s)ar(son|dóttir|dottir)$/.exec(n);
+    if (fodur) {
+      var styttra = safn.eftirFold.get(fold(fodur[1] + fodur[2]));
+      if (styttra) return hastafur(styttra.ord);
+    }
+    if (safn.thekkt.has(n)) return null;
+    var f = fold(n), eins = safn.eftirFold.get(f);
+    if (eins && (medNofnum || !eins.nafn)) return eins.ord;
+    var mx = f.length < 5 ? 0 : f.length < 9 ? 1 : 2, besta = null, bestaStig = Infinity;
+    if (!mx) return null;
+    safn.ord.forEach(function (x) {
+      if (x.nafn && !medNofnum) return;
+      var d = levenshtein(f, x.f, mx);
+      if (d > mx) return;
+      var stig = d * 4 + (x.f[0] === f[0] ? 0 : 2) + (x.nafn ? 1 : 0);
+      if (stig < bestaStig) { bestaStig = stig; besta = x; }
+    });
+    return besta && besta.ord;
+  }
+
+  // Líklegt rétt form á svari sem fannst ekki á listanum, eða null.
+  function uppastunga(innslattur, spurning, undirbuid, safn) {
+    var medNofnum = erNafnaspurning(spurning, safn), breytt = false, othekkt = false;
+    var ut = innslattur.trim().split(/\s+/).map(function (o, i) {
+      var r = leidrettaOrd(o, safn, medNofnum);
+      if (r) { breytt = true; return i === 0 || medNofnum ? hastafur(r) : r.toLowerCase(); }
+      if (!safn.thekkt.has(normalize(o))) othekkt = true;
+      return i === 0 || (medNofnum && safn.nofn.has(normalize(o))) ? hastafur(o) : o;
+    });
+    if (breytt) return ut.join(" ");
+    if (!othekkt) return null;
+    // Svar á listanum sem er einni villu lengra frá en samþykkt er sjálfkrafa.
+    var f = fold(innslattur), mx = leyfdarVillur(f.length) + 1, besta = null;
+    if (f.length < 7) return null;
+    undirbuid.forEach(function (svar) {
+      svar.form.forEach(function (m) {
+        if (m.f.length < 7) return;
+        var d = levenshtein(f, m.f, mx);
+        if (d <= mx && (!besta || d < besta.d)) besta = { d: d, birting: svar.birting };
+      });
+    });
+    return besta && besta.birting;
+  }
+
   var api = { normalize: normalize, compact: compact, fold: fold, stofn: stofn, stofnar: stofnar,
-              levenshtein: levenshtein, undirbua: undirbua, finna: finna };
+              levenshtein: levenshtein, undirbua: undirbua, finna: finna,
+              byggjaOrdasafn: byggjaOrdasafn, uppastunga: uppastunga };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Samsvorun = api;
 })(typeof window !== "undefined" ? window : globalThis);

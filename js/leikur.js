@@ -21,6 +21,7 @@
   var BEYGINGAR = window.BEYGINGAR || {};
   var S = window.Samsvorun;
   var G = window.Gagnagrunnur;
+  var ordasafn = null;                  // fyrir uppástungur um stafsetningu, byggt við fyrsta leik
 
   // ---------- hjálparföll ----------
   function $(id) { return document.getElementById(id); }
@@ -199,6 +200,7 @@
         leikur = { hamur: hamur, dags: dags, nidurstodur: [],
                    spurningar: stokka(VIRKAR, Math.random).slice(0, FJOLDI) };
       }
+      if (!ordasafn) ordasafn = S.byggjaOrdasafn(BANKI, BEYGINGAR, (window.NOFN || "").split(" "));
       syna("leikur");
       naestaSpurning();
     });
@@ -231,6 +233,7 @@
     $("daemi").textContent = q.daemi || "";
     $("skilabod").textContent = "";
     $("standa").hidden = true;
+    $("uppastunga").hidden = true;
     $("rangt").textContent = "";
     $("svarform").hidden = false;
     $("nidurstada").hidden = true;
@@ -277,9 +280,20 @@
     $("standa").hidden = false;
     $("standa").textContent = "Ég stend við „" + gildi + "“ (" + UMDEILT_STIG + " stig, fer í dóm ❓)";
     $("standa").dataset.svar = gildi;
+    var tillaga = S.uppastunga(gildi, umferd.spurning, umferd.undirbuid, ordasafn);
+    if (tillaga && umferd.rangt.indexOf(tillaga) !== -1) tillaga = null;
+    $("uppastunga").hidden = !tillaga;
+    $("uppastunga").textContent = tillaga ? "✏️ Áttirðu við „" + tillaga + "“?" : "";
+    $("uppastunga").dataset.svar = tillaga || "";
     var kort = $("spurningakort");
     kort.classList.remove("hrista"); void kort.offsetWidth; kort.classList.add("hrista");
     $("svar").select();
+  }
+
+  // Leikmaður þiggur leiðrétta stafsetningu: hún er send inn sem nýtt svar.
+  function thiggjaUppastungu(e) {
+    $("svar").value = $("uppastunga").dataset.svar;
+    senda(e);
   }
 
   function standaVid() {
@@ -576,6 +590,7 @@
     syna("domstoll");
     $("domstoll-skilabod").textContent = "Sæki svör…";
     $("domstoll-listi").innerHTML = "";
+    $("fela-daemd-rod").hidden = true;
     G.umdeild().then(teiknaDomstol, function (v) { $("domstoll-skilabod").textContent = v.message; });
   }
   function googleHlekkur(texti, leit) {
@@ -592,13 +607,24 @@
     return "þarf " + (Math.floor(s.virkir / 2) + 1) + " af " + s.virkir + " virkum · frestur til " +
            new Date(s.frestur).toLocaleDateString("is-IS", { day: "numeric", month: "long" });
   }
+  var domstollGogn = null;
   function teiknaDomstol(r) {
+    domstollGogn = r;
+    var fela = !!lesa().felaDaemd;
+    var daemd = r.svor.filter(function (s) { return s.minn; }).length;
+    $("fela-daemd").checked = fela;
+    $("fela-daemd-rod").hidden = !daemd;
+    $("fela-daemd-texti").textContent = "Fela svör sem ég hef dæmt (" + daemd + ")";
     var listi = $("domstoll-listi");
     listi.innerHTML = "";
     $("domstoll-skilabod").textContent = r.svor.length
       ? "Svar er samþykkt þegar meirihluti virkra spilara segir já. Eftir 5 daga ræður meirihluti greiddra atkvæða. Sá sem svaraði telst með, en minnst einn annar þarf að samþykkja."
       : "Engin svör bíða dóms. 🎉";
-    r.svor.forEach(function (s) {
+    var synd = r.svor.filter(function (s) { return !(fela && s.minn); });
+    if (r.svor.length && !synd.length) {
+      listi.appendChild(el("p", "domur-tomt", "Þú hefur dæmt öll svörin. 🎉"));
+    }
+    synd.forEach(function (s) {
       var kort = el("div", "domur");
       kort.appendChild(el("div", "domur-q", s.spurning + (s.aefing ? " · úr æfingu (engin stig)" : "")));
       kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“"));
@@ -655,6 +681,7 @@
     $("spila-aefing").addEventListener("click", function () { byrjaLeik("aefing"); });
     $("svarform").addEventListener("submit", senda);
     $("standa").addEventListener("click", standaVid);
+    $("uppastunga").addEventListener("click", thiggjaUppastungu);
     $("sleppa").addEventListener("click", sleppa);
     $("naesta").addEventListener("click", naestaSpurning);
     $("deila").addEventListener("click", deila);
@@ -680,6 +707,12 @@
       f.addEventListener("click", function () { toflutegund = f.dataset.tegund; teiknaToflu(); });
     });
     $("opna-domstol").addEventListener("click", synaDomstol);
+    $("fela-daemd").addEventListener("change", function () {
+      var gogn = lesa();
+      gogn.felaDaemd = $("fela-daemd").checked;
+      vista(gogn);
+      if (domstollGogn) teiknaDomstol(domstollGogn);
+    });
     $("domstoll-aftur").addEventListener("click", uppfaeraForsidu);
 
     hladaSamthykktum();

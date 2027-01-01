@@ -102,6 +102,10 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; margin: 
 }
 #svar:focus { border-color: var(--blek); outline: none; }
 .skilabod { margin: 10px 0 0; color: var(--aherslu-dokk); font-weight: 600; min-height: 1.2em; }
+.uppastunga { width: 100%; margin-top: 8px; border-color: var(--f1); font-weight: 600; }
+.fela-daemd { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+.fela-daemd input { width: 20px; height: 20px; }
+.domur-tomt { text-align: center; }
 .rangt { margin: 4px 0 0; color: var(--daufur); font-size: .9rem; }
 .rangt:empty { display: none; }
 .aukahnappar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 8px; }

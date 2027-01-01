@@ -86,6 +86,10 @@ Umsjón (gleymt PIN, eyða notanda, breyta fjölskyldukóða): sjá neðst í `s
 4. ein eða tvær innsláttarvillur, eftir lengd orðsins: `lnudi` = Lundi
 5. eitt orð af fleirum passar: `labrador retriever` = Labrador
 
+Finnist svarið ekki, en líkist þekktu orði, stingur leikurinn upp á leiðréttingu („Áttirðu við …?“).
+Hann ber þá hvert orð saman við öll svör í spurningabankanum og, í spurningum um sérnöfn, við mannanöfn
+og örnefni úr BÍN í `data/nofn.js`. Uppástunga þýðir ekki að svarið sé á listanum.
+
 ### Fullar beygingar úr BÍN (mælt með)
 
 Þrep 3 nær ekki orðum sem breyta um stofn (*fjörður → firði*, *gulrót → gulrætur*,
@@ -108,6 +112,7 @@ Keyrðu þetta aftur í hvert sinn sem nýjum spurningum er bætt við.
 | `js/samsvorun.js` | samanburður svara (beygingar, innsláttarvillur) |
 | `data/spurningar.js` | spurningabankinn |
 | `data/beygingar.js` | beygingarmyndir úr BÍN (búnar til með `tools/saekja_beygingar.py`) |
+| `data/nofn.js` | mannanöfn og örnefni úr BÍN fyrir uppástungur (búin til með `tools/saekja_nofn.py`) |
 
 Niðurstöður og daga í röð geymir hver vafri hjá sér (localStorage). Ekkert er sent neitt.
 
