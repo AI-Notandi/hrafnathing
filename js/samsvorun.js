@@ -94,7 +94,7 @@
   function undirbua(spurning, beygingar) {
     beygingar = beygingar || {};
     return spurning.svor.map(function (svar, idx) {
-      var nofn = [svar[0]].concat(svar.slice(2));
+      var nofn = [svar[0]].concat(svar.slice(2), svar.villur || []);
       var myndir = [];
       nofn.forEach(function (n) {
         myndir.push(n);
@@ -107,6 +107,24 @@
       });
       return { idx: idx, birting: svar[0], flokkur: svar[1], form: form };
     });
+  }
+
+  // Bætir svari sem fjölskyldan samþykkti við svaralista spurningar. Hafi dómari leiðrétt
+  // stafsetninguna birtist rétta útgáfan, en ritháttur leikmannsins er áfram tekinn gildur.
+  // Hann er geymdur sér (villur) svo að hann verði ekki að uppástungu um stafsetningu.
+  function baetaVidSvari(spurning, svar, flokkur, leidrett) {
+    function leita(texti) {
+      var lykill = fold(texti);
+      return spurning.svor.filter(function (a) {
+        return [a[0]].concat(a.slice(2), a.villur || []).some(function (n) { return fold(n) === lykill; });
+      })[0];
+    }
+    var rett = leidrett || svar, faersla = leita(rett);
+    if (!faersla) {
+      faersla = [rett, flokkur || 3];
+      spurning.svor.push(faersla);
+    }
+    if (!leita(svar)) faersla.villur = (faersla.villur || []).concat(svar);
   }
 
   // Skilar { idx, birting, flokkur, threp, villur } eða null.
@@ -240,7 +258,7 @@
   }
 
   var api = { normalize: normalize, compact: compact, fold: fold, stofn: stofn, stofnar: stofnar,
-              levenshtein: levenshtein, undirbua: undirbua, finna: finna,
+              levenshtein: levenshtein, undirbua: undirbua, finna: finna, baetaVidSvari: baetaVidSvari,
               byggjaOrdasafn: byggjaOrdasafn, uppastunga: uppastunga };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Samsvorun = api;

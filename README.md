@@ -68,6 +68,8 @@ Ef `js/stillingar.js` er tengt við [Supabase](https://supabase.com) (ókeypis) 
   spilað leik dagsins síðustu 14 daga eða greitt atkvæði um svarið. Eftir 5 daga ræður meirihluti greiddra
   atkvæða. Á jöfnu er svarinu hafnað. Google-hnappar í dómnum opna tilbúna leit í nýjum flipa. Hver sem samþykkir
   velur hversu sjaldgæft svarið er og meðaltalið ræður stigunum. Samþykkt svör bætast sjálfkrafa á svaralistann.
+  Dómari getur lagað stafsetningu svarsins um leið og hann samþykkir; síðasta leiðréttingin gildir. Rétta útgáfan
+  birtist þá á svaralistanum, en upphaflegi rithátturinn er áfram tekinn gildur.
   Ef svarinu er hafnað fást 0 stig fyrir það.
 
 Uppsetning: búa til verkefni á supabase.com, keyra `supabase/uppsetning.sql` í SQL Editor og setja

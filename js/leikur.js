@@ -159,12 +159,7 @@
     samthykktHladid = G.samthykktSvor().then(function (listi) {
       (listi || []).forEach(function (s) {
         var q = BANKI.filter(function (x) { return x.id === s.spurning; })[0];
-        if (!q) return;
-        var lykill = S.fold(s.svar);
-        var til = q.svor.some(function (a) {
-          return [a[0]].concat(a.slice(2)).some(function (n) { return S.fold(n) === lykill; });
-        });
-        if (!til) q.svor.push([s.svar, s.flokkur || 3]);
+        if (q) S.baetaVidSvari(q, s.svar, s.flokkur, s.leidrett);
       });
     }, function () { /* leikurinn virkar án þeirra */ });
   }
@@ -317,6 +312,7 @@
       G.sendaUmdeilt(leikur.dags, q.id, q.texti, res.svar, faersla.lykill).then(function (r) {
         faersla.sent = "ja";
         if (r && r.stada !== "opid") faersla.domur = r.stada;
+        if (r && r.stada === "samthykkt" && r.leidrett) faersla.leidrett = r.leidrett;
       }, function () { faersla.sent = "villa"; }).then(function () {
         if (!$("lok").hidden) synaLok();
       });
@@ -399,7 +395,7 @@
         var stada = r.domur === "samthykkt" ? "✅ samþykkt" : r.domur === "hafnad" ? "❌ hafnað"
                   : r.sent === "villa" ? "⚠️ náðist ekki að senda í dóm"
                   : leikur.hamur !== "dagur" && !innskrad() ? "❓ umdeilt" : "❓ bíður dóms";
-        svar = r.svar + " · " + stada;
+        svar = r.svar + (r.domur === "samthykkt" && r.leidrett ? " → " + r.leidrett : "") + " · " + stada;
       } else {
         svar = r.birting || r.svar || "—";
       }
@@ -627,7 +623,7 @@
     synd.forEach(function (s) {
       var kort = el("div", "domur");
       kort.appendChild(el("div", "domur-q", s.spurning + (s.aefing ? " · úr æfingu (engin stig)" : "")));
-      kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“"));
+      kort.appendChild(el("div", "domur-svar", "„" + s.svar + "“" + (s.leidrett ? " → „" + s.leidrett + "“" : "")));
       kort.appendChild(el("div", "domur-fra", "Frá: " + (s.fra || []).join(", ") +
                           " · ✅ " + s.ja + " · ❌ " + s.nei + " · " + domstada(s)));
       if (s.mitt_svar) {
@@ -637,16 +633,29 @@
           kort.appendChild(el("div", "domur-mitt", "Þú hefur dæmt: " +
             (s.minn.samthykkt ? "✅ rétt " + MERKI[s.minn.flokkur || 3] : "❌ rangt") + ". Þú getur breytt því."));
         }
-        var leit = el("div", "domur-leitir"), upphaf = "„" + s.spurning + "“: er „" + s.svar + "“ ";
+        var ritad = s.leidrett || s.svar;
+        var leit = el("div", "domur-leitir"), upphaf = "„" + s.spurning + "“: er „" + ritad + "“ ";
         leit.appendChild(googleHlekkur("Er þetta rétt?", upphaf + "rétt svar?"));
         leit.appendChild(googleHlekkur("Hversu algengt?", upphaf + "algengt eða sjaldgæft?"));
         kort.appendChild(leit);
+        var stafsetning = el("label", "domur-stafsetning", "Rétt stafsetning (lagaðu ef þarf):");
+        var reitur = el("input");
+        reitur.type = "text";
+        reitur.value = ritad;
+        reitur.maxLength = 100;
+        reitur.autocomplete = "off";
+        stafsetning.appendChild(reitur);
+        kort.appendChild(stafsetning);
         kort.appendChild(el("div", "domur-spurt", "Er þetta rétt svar? Ef já, hversu sjaldgæft?"));
         var hnappar = el("div", "domur-hnappar");
         [1, 2, 3, 4, 5].forEach(function (f) {
           var b = el("button", "hnappur domur-ja", MERKI[f] + " " + STIG[f]);
           b.title = FLOKKSHEITI[f];
-          b.addEventListener("click", function () { greida(s.id, true, f, s.aefing); });
+          b.addEventListener("click", function () {
+            // Aðeins sent ef dómarinn breytti reitnum, svo að leiðrétting annars haldist.
+            var nytt = reitur.value.trim().replace(/\s+/g, " ");
+            greida(s.id, true, f, s.aefing, nytt !== ritad ? nytt : "");
+          });
           hnappar.appendChild(b);
         });
         var nei = el("button", "hnappur domur-nei", "❌ Rangt");
@@ -657,9 +666,9 @@
       listi.appendChild(kort);
     });
   }
-  function greida(id, samthykkt, flokkur, aefing) {
+  function greida(id, samthykkt, flokkur, aefing, leidrett) {
     $("domstoll-skilabod").textContent = "Vista…";
-    G.greida(id, samthykkt, flokkur).then(function (r) {
+    G.greida(id, samthykkt, flokkur, leidrett).then(function (r) {
       var texti = r.stada === "samthykkt" ? (aefing ? "Svarið var samþykkt og bætist á svaralistann sem " + MERKI[r.flokkur] + "!"
                                                 : "Svarið var samþykkt sem " + MERKI[r.flokkur] + " " + STIG[r.flokkur] + " stig!")
                 : r.stada === "hafnad" ? "Svarinu var hafnað." : "";

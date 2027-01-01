@@ -57,6 +57,8 @@ create table if not exists hrafn.umdeild_tilvik (
 );
 -- Svar úr æfingaleik: fer í dóm en gefur engin stig.
 alter table hrafn.umdeild_tilvik add column if not exists aefing boolean not null default false;
+-- Rétt stafsetning að mati dómara (null ef svarið er rétt skrifað). Síðasta leiðréttingin gildir.
+alter table hrafn.umdeild add column if not exists leidrett text;
 
 create table if not exists hrafn.atkvaedi (
   umdeilt   bigint not null references hrafn.umdeild(id) on delete cascade,
@@ -112,7 +114,8 @@ begin
       case when coalesce((t.e->>'umdeilt')::boolean, false) then
         t.e || coalesce((
           select case u.stada
-                   when 'samthykkt' then jsonb_build_object('stig', u.flokkur * 20, 'flokkur', u.flokkur, 'domur', 'samthykkt')
+                   when 'samthykkt' then jsonb_strip_nulls(jsonb_build_object('stig', u.flokkur * 20, 'flokkur', u.flokkur,
+                                                                       'domur', 'samthykkt', 'leidrett', u.leidrett))
                    when 'hafnad'    then jsonb_build_object('stig', 0, 'flokkur', 0, 'domur', 'hafnad')
                    else jsonb_build_object('domur', 'opid')
                  end
@@ -284,7 +287,7 @@ begin
   insert into umdeild_tilvik (umdeilt, leikmadur, dags, aefing) values (v_umdeilt, v_id, v_dags, true) on conflict do nothing;
   insert into atkvaedi (umdeilt, leikmadur, samthykkt) values (v_umdeilt, v_id, true) on conflict do nothing;
   perform meta(v_umdeilt);
-  return (select json_build_object('stada', u.stada, 'flokkur', u.flokkur) from umdeild u where u.id = v_umdeilt);
+  return (select json_build_object('stada', u.stada, 'flokkur', u.flokkur, 'leidrett', u.leidrett) from umdeild u where u.id = v_umdeilt);
 end $$;
 
 create or replace function public.saekja_leik(kodi text, nafn text, pin text, dags date)
@@ -346,7 +349,7 @@ begin
   end loop;
   return json_build_object('leikmenn', v_alls, 'svor', (
     select coalesce(json_agg(json_build_object(
-      'id', u.id, 'spurning', u.spurningatexti, 'svar', u.svar,
+      'id', u.id, 'spurning', u.spurningatexti, 'svar', u.svar, 'leidrett', u.leidrett,
       'fra', (select json_agg(distinct l.nafn) from umdeild_tilvik t join leikmenn l on l.id = t.leikmadur where t.umdeilt = u.id),
       'ja', (select count(*) from atkvaedi a where a.umdeilt = u.id and a.samthykkt),
       'nei', (select count(*) from atkvaedi a where a.umdeilt = u.id and not a.samthykkt),
@@ -361,11 +364,16 @@ begin
     from umdeild u where u.stada = 'opid'));
 end $$;
 
-create or replace function public.greida_atkvaedi(kodi text, nafn text, pin text, umdeilt bigint, samthykkt boolean, flokkur int)
+-- Dómari getur um leið leiðrétt stafsetningu svarsins (leidrett); null breytir engu.
+-- Eldri útgáfu án leidrett er eytt svo að aðeins eitt fall beri nafnið.
+drop function if exists public.greida_atkvaedi(text, text, text, bigint, boolean, int);
+create or replace function public.greida_atkvaedi(kodi text, nafn text, pin text, umdeilt bigint, samthykkt boolean, flokkur int,
+                                                    leidrett text default null)
 returns json language plpgsql security definer
 set search_path = hrafn, extensions, public as $$
 #variable_conflict use_column
 declare v_id uuid; v_umdeilt bigint := umdeilt;
+        v_leidrett text := trim(regexp_replace(coalesce(leidrett, ''), '\s+', ' ', 'g'));
 begin
   v_id := sannreyna(kodi, nafn, pin);
   if (select stada from umdeild u where u.id = v_umdeilt) is distinct from 'opid' then
@@ -373,6 +381,11 @@ begin
   end if;
   if exists (select 1 from umdeild_tilvik t where t.umdeilt = v_umdeilt and t.leikmadur = v_id) then
     raise exception 'Þú getur ekki dæmt þitt eigið svar.';
+  end if;
+  if length(v_leidrett) > 100 then raise exception 'Leiðréttingin er of löng.'; end if;
+  if samthykkt and v_leidrett <> '' then
+    -- Sé upphaflegi rithátturinn settur aftur fellur leiðréttingin niður.
+    update umdeild u set leidrett = nullif(v_leidrett, u.svar) where u.id = v_umdeilt;
   end if;
   insert into atkvaedi as a (umdeilt, leikmadur, samthykkt, flokkur)
     values (v_umdeilt, v_id, samthykkt, case when samthykkt then flokkur end)
@@ -385,7 +398,8 @@ end $$;
 create or replace function public.samthykkt_svor()
 returns json language sql security definer
 set search_path = hrafn, extensions, public as $$
-  select coalesce(json_agg(json_build_object('spurning', spurning, 'svar', svar, 'flokkur', flokkur)), '[]')
+  select coalesce(json_agg(json_build_object('spurning', spurning, 'svar', svar, 'flokkur', flokkur, 'leidrett', leidrett)
+                           order by afgreitt, id), '[]')
   from umdeild where stada = 'samthykkt';
 $$;
 
@@ -397,7 +411,7 @@ begin
     'public.nyskra(text,text,text)', 'public.innskra(text,text,text)',
     'public.breyta_pin(text,text,text,text)', 'public.vista_leik(text,text,text,date,jsonb,boolean)',
     'public.saekja_leik(text,text,text,date)', 'public.stigatafla(text,text,text,date)',
-    'public.umdeild_svor(text,text,text)', 'public.greida_atkvaedi(text,text,text,bigint,boolean,int)',
+    'public.umdeild_svor(text,text,text)', 'public.greida_atkvaedi(text,text,text,bigint,boolean,int,text)',
     'public.samthykkt_svor()',
     'public.senda_umdeilt(text,text,text,date,text,text,text,text)'
   ] loop

@@ -77,8 +77,10 @@
     saekjaLeik: function (dags) { return kallaInnskrad("saekja_leik", { dags: dags }); },
     stigatafla: function (dags) { return kallaInnskrad("stigatafla", { dags: dags }); },
     umdeild: function () { return kallaInnskrad("umdeild_svor"); },
-    greida: function (id, samthykkt, flokkur) {
-      return kallaInnskrad("greida_atkvaedi", { umdeilt: id, samthykkt: samthykkt, flokkur: flokkur });
+    greida: function (id, samthykkt, flokkur, leidrett) {
+      var gogn = { umdeilt: id, samthykkt: samthykkt, flokkur: flokkur };
+      if (leidrett) gogn.leidrett = leidrett;
+      return kallaInnskrad("greida_atkvaedi", gogn);
     },
     samthykktSvor: function () { return kalla("samthykkt_svor"); }
   };

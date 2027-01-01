@@ -216,6 +216,8 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; margin: 
 .domur-spurt { margin-top: 6px; font-weight: 600; font-size: .95rem; }
 .domur-leitir { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
 .domur-leit { font-size: .9rem; padding: 8px 4px; text-align: center; text-decoration: none; }
+.domur-stafsetning { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: .9rem; color: var(--daufur); }
+.domur-stafsetning input { font: inherit; font-size: 1rem; color: var(--blek); background: #fff; padding: 8px 10px; border: 1px solid var(--lina); border-radius: 8px; width: 100%; box-sizing: border-box; }
 .domur-hnappar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .domur-hnappar .hnappur { font-size: .95rem; padding: 8px 4px; }
 .domur-nei { border-color: var(--aherslu); color: var(--aherslu-dokk); }
